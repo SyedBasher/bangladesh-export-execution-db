@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use BEOED in research or policy work, please cite it as below."
+title: "BEOED: Bangladesh Export Opportunity and Execution Database"
+abstract: >-
+  A versioned research data product for Bangladesh linking destination-product
+  market structure, historical export entry and persistence, revealed
+  comparative advantage and product-space adjacency, and observed firm-product
+  registrations. Built from CEPII BACI 202601 (HS2012, 2012-2024) and the
+  Bangladesh Export Promotion Bureau public exporter database.
+type: dataset
+authors:
+  - family-names: Basher
+    given-names: Syed Abul
+    email: syed.basher@gmail.com
+    website: "https://syedbasher.github.io"
+version: "v0.1.4"
+date-released: "2026-09-09"
+url: "https://syedbasher.github.io/bangladesh-export-execution-db/"
+repository-code: "https://github.com/SyedBasher/bangladesh-export-execution-db"
+keywords:
+  - Bangladesh
+  - export diversification
+  - economic complexity
+  - product space
+  - trade data
+  - industrial policy
+references:
+  - type: database
+    title: "BACI: International Trade Database at the Product-Level, version 202601"
+    authors:
+      - name: "CEPII"
+    url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+    notes: "Distributed under the Etalab Open Licence 2.0; source attribution required."
+  - type: database
+    title: "Exporter Database"
+    authors:
+      - name: "Export Promotion Bureau, Government of Bangladesh"
+    url: "https://edb.epb.gov.bd/"
