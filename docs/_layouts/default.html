@@ -1,1 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{{ page.title }} | BEOED</title>
+  <meta name="description" content="{{ page.description | default: site.description }}" />
+  <meta name="theme-color" content="#faf9f6" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="BEOED" />
+  <meta property="og:title" content="{{ page.title }} — BEOED" />
+  <meta property="og:description" content="{{ page.description | default: site.description }}" />
+  <meta property="og:image" content="https://syedbasher.github.io/bangladesh-export-execution-db/assets/social-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Relative paths, not absolute: every documentation page sits beside index.html in
+       /docs, so the same href resolves whether the site is served from the project
+       subpath or from a custom domain. -->
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#doc">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="BEOED home">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span><strong>BEOED</strong><small>Bangladesh Export Intelligence</small></span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="methodology.html">Methodology</a>
+      <a href="data_dictionary.html">Data dictionary</a>
+      <a href="reproducibility.html">Reproducibility</a>
+      <a href="sources_licensing.html">Sources</a>
+    </nav>
+    <a class="ghost-button" href="https://github.com/SyedBasher/bangladesh-export-execution-db" target="_blank" rel="noreferrer">GitHub &#8599;</a>
+    <details class="nav-toggle">
+      <summary aria-label="Open navigation menu">Menu</summary>
+      <div class="nav-panel">
+        <a href="index.html">Home</a>
+        <a href="methodology.html">Methodology</a>
+        <a href="data_dictionary.html">Data dictionary</a>
+        <a href="reproducibility.html">Reproducibility</a>
+        <a href="sources_licensing.html">Sources</a>
+      </div>
+    </details>
+  </header>
 
+  <main class="doc-page" id="doc">
+    <a class="doc-back" href="index.html">&larr; BEOED</a>
+    {{ content }}
+  </main>
+
+  <footer>
+    <div class="shell footer-grid">
+      <div><strong>BEOED</strong><p>Bangladesh Export Opportunity &amp; Execution Database</p><p class="build-stamp">v0.1.4 &middot; BACI 202601 &middot; HS2012 &middot; 2012&ndash;2024</p></div>
+      <div><span>Research data product</span><p>Independent analysis &middot; not an official government database</p></div>
+      <div class="footer-links"><a href="https://github.com/SyedBasher/bangladesh-export-execution-db">GitHub</a><a href="index.html">Home</a></div>
+    </div>
+  </footer>
+</body>
+</html>
