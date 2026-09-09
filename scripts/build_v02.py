@@ -17,7 +17,12 @@ cp=ROOT/'data/derived/annual'/f'year={latest}'/'country_product.parquet'
 if not base.exists() or not cp.exists():
     raise SystemExit('Run scripts/build_all.py first; v0.2 needs the populated v0.1 snapshot and latest country-product matrix.')
 x=pd.read_parquet(base)
-c,pdprod=compute_latest_complexity(cp,p['bangladesh_baci_code'])
+ps=cfg.get('product_space') or {}
+c,pdprod=compute_latest_complexity(
+    cp,p['bangladesh_baci_code'],
+    min_country_exports_usd=ps.get('min_country_exports_usd',1_000_000_000),
+    min_country_diversity=ps.get('min_country_diversity',1),
+)
 derived=ROOT/'data/derived/v02'; derived.mkdir(parents=True,exist_ok=True)
 c.to_parquet(derived/'eci_latest.parquet',index=False,compression='zstd')
 pdprod.to_parquet(derived/'product_space_latest.parquet',index=False,compression='zstd')

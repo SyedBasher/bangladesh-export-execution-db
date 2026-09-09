@@ -16,6 +16,7 @@ report=audit_release(
     eci_path=ROOT/'data/derived/v02/eci_latest.parquet',
     validation_path=ROOT/'models/validation_report.json',
     min_market_usd=cfg['thresholds']['min_destination_product_market_usd'],
+    model_thresholds=cfg.get('validation') or {},
 )
 write_qa_report(report,ROOT/'models/qa_report.json')
 print(report)

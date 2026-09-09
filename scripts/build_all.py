@@ -29,16 +29,20 @@ def main():
         growth_base_min_usd=cfg['thresholds'].get('growth_base_min_usd',1_000_000),metadata_dir=metadata
     )
 
+    val=cfg.get('validation') or {}
+    embargo=int(val.get('embargo_years',3))
     entry_panel=make_transition_panel(agg,p['years'],cfg['thresholds']['entry_usd'])
     survival_panel=make_survival_panel(agg,p['years'],cfg['thresholds']['entry_usd'])
     model_dir=ROOT/'models'
     reports={}
     if len(entry_panel)>=cfg['thresholds']['min_model_observations'] and entry_panel['entry_within_3y'].nunique()==2:
-        entry_model,latest_rep,rolling=temporal_validate_and_refit(entry_panel,'entry_within_3y')
+        entry_model,latest_rep,rolling,pair_blocked=temporal_validate_and_refit(entry_panel,'entry_within_3y',embargo_years=embargo)
         reports['entry_probability_3y']={
             'feature_timing':'features observed at cohort year y; outcome is entry in y+1..y+3',
+            'validation_design':'rolling out-of-time with a 3-year embargo so training labels cannot resolve inside the test period; the pair-blocked holdout splits on hs6 x destination so no relationship appears on both sides',
             'latest_holdout':latest_rep,
             'rolling_holdouts':rolling,
+            'pair_blocked_holdout':pair_blocked,
         }
         save_model(entry_model,model_dir/'entry_probability_3y.pkl')
         snap['entry_probability_3y']=score_model(entry_model,snap)
@@ -46,18 +50,24 @@ def main():
     else:
         snap['entry_probability_3y']=pd.NA
     if len(survival_panel)>=max(100,cfg['thresholds']['min_model_observations']//5) and survival_panel['active_after_3y'].nunique()==2:
-        surv_model,latest_rep,rolling=temporal_validate_and_refit(survival_panel,'active_after_3y')
+        surv_model,latest_rep,rolling,pair_blocked=temporal_validate_and_refit(survival_panel,'active_after_3y',embargo_years=embargo)
         reports['persistence_probability_3y']={
             'feature_timing':'features observed at y-1, before the new entry at y; outcome is exports at/above the threshold in y+3; intervening years may be intermittent',
+            'validation_design':'rolling out-of-time with a 3-year embargo; the pair-blocked holdout splits on hs6 x destination',
             'latest_holdout':latest_rep,
             'rolling_holdouts':rolling,
+            'pair_blocked_holdout':pair_blocked,
         }
         save_model(surv_model,model_dir/'persistence_probability_3y.pkl')
         snap['persistence_probability_3y']=score_model(surv_model,snap)
+        # The persistence model is estimated on fresh-entry cohorts only, so it carries no
+        # meaning for a relationship Bangladesh already sustains above the entry threshold.
+        # Masking those rows keeps the column from being read as an incumbency survival rate.
+        snap.loc[snap['bd_exports_to_destination_usd']>=cfg['thresholds']['entry_usd'],'persistence_probability_3y']=pd.NA
     else:
         snap['persistence_probability_3y']=pd.NA
     snap['durable_entry_score']=snap['entry_probability_3y'].astype('Float64')*snap['persistence_probability_3y'].astype('Float64')
-    snap['model_specification']='v0.1.3: market structure + absolute and entity-ranked Bangladesh product/destination experience; public capability evidence adds five-year product persistence and import diagnostics; growth from de minimis historical bases is neutralized; persistence predictors are pre-entry'
+    snap['model_specification']='v0.1.4: market structure + absolute and entity-ranked Bangladesh product/destination experience; public capability evidence adds five-year product persistence and import diagnostics; growth from de minimis historical bases is neutralized; persistence predictors are pre-entry; growth is scored on the same reliable-base construction used in fitting; validation is embargoed and additionally pair-blocked'
     snap.to_parquet(ROOT/'data'/'private'/'product_market_latest.parquet',index=False,compression='zstd')
     if reports:
         save_reports(reports,model_dir/'validation_report.json')
