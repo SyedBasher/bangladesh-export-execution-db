@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Data dictionary"
+description: "Tables, grains and the controlled vocabularies the build emits, keyed to config/variables.yml."
+---
+
 # Data dictionary
 
 The canonical variable registry is `config/variables.yml`. Every field is tagged by layer, public status, definition and source.
@@ -20,11 +26,36 @@ The canonical variable registry is `config/variables.yml`. Every field is tagged
 
 `market_attractiveness` ranks destination-product market conditions; it does not by itself measure whether Bangladesh can execute. `trade_familiarity_index` is closer to existing trade experience but remains descriptive. Use v0.2 capability fields and, for commissioned/internal work, the validated entry/persistence and firm/constraint layers.
 
-### Screening classes added in v0.1.2
+### Controlled vocabularies
 
-- `established_product_market_gap`: Bangladesh has RCA>=1 in the product but less than 1% share in this destination-product market.
-- `emerging_product_market_gap`: Bangladesh has at least USD 1 million of observed product exports but RCA<1 and less than 0.5% destination-market share.
-- `adjacent_manufacturing_requires_validation`: product-space adjacency is high for a manufacturing product, but observed capability is not yet established; feasibility validation is required.
-- `latent_endowment_or_other_requires_validation`: high product-space adjacency occurs in an agriculture, extractive, precious-metal, restricted, or other non-manufacturing track; it must not be interpreted as an executable opportunity without independent endowment/capability evidence.
-- `existing_strength_destination`: Bangladesh already has RCA>=1 and at least 1% of the destination-product market.
-- `exploratory`: none of the above.
+The build may emit only the values listed below. `scripts/run_qa.py` fails the release if any other value appears in these columns, so this section and `src/beod/screening.py` cannot drift apart. Full definitions are in [the methodology](methodology.html).
+
+**`screening_class`**
+
+| Value | Meaning |
+|---|---|
+| `excluded_regulated_product` | HS93 arms and ammunition; excluded from commercial screening |
+| `existing_strength_destination` | RCA>=1, persistent evidence, at least 1% destination share |
+| `established_product_market_gap` | RCA>=1, persistent evidence, under 1% destination share |
+| `rca_signal_requires_validation` | RCA>=1 and small share, but without five-year persistence |
+| `emerging_product_market_gap` | RCA<1, persistent exports above USD 1m, not import-dominant, under 0.5% share |
+| `recent_export_signal_requires_validation` | Exports above USD 1m appear recently rather than persistently |
+| `adjacent_downstream_manufacturing_requires_validation` | Adjacency in ordinary downstream manufacturing |
+| `adjacent_advanced_technology_requires_validation` | Adjacency in advanced-technology lines |
+| `adjacent_process_industry_requires_validation` | Adjacency in continuous-process or capital-intensive production |
+| `latent_endowment_recycling_or_other_requires_validation` | Adjacency in agri-food, scrap/recycling or other endowment-dependent tracks |
+| `exploratory` | None of the above |
+
+**`capability_status`**: `established_rca`, `emerging_observed`, `adjacent_observed`, `latent_adjacent`, `distant_or_unobserved`.
+
+**`capability_evidence_status`**: `persistent_large`, `persistent_small`, `recent_large`, `recent_small`, `minimal_or_none`.
+
+**`feasibility_archetype`**: `regulated_excluded`, `recycling_scrap`, `process_capital_intensive`, `advanced_technology_requires_validation`, `downstream_manufacturing`, `agri_food_endowment_or_processing`, `other_or_endowment_dependent`.
+
+### Two growth columns, deliberately
+
+`market_cagr_5y` is the published descriptive five-year CAGR of destination imports and is reported even where the historical base is small, with `market_growth_status` recording whether that base is reliable. `market_cagr_5y_model` is the private column the entry and persistence models are fitted and scored on; it is blank wherever the base is missing or below the configured minimum. They are separate because the model must see the same construction at scoring time that it saw during estimation, while the public file should still carry the raw number.
+
+### Stata variable names
+
+Released `.dta` files are written with `version=118`, and Stata caps variable names at 32 characters. The export refuses to run if any released column exceeds that limit or would collide with another when truncated. `bd_product_log_export_import_ratio` was renamed `bd_product_log_exp_imp_ratio` in v0.1.4 for this reason; code reading the earlier column name needs updating.

@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Release policy"
+description: "What is published, when, and under which version."
+---
+
 # Release policy
 
 ## Public research edition

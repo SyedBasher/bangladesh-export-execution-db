@@ -1,3 +1,9 @@
+---
+layout: default
+title: "User guide"
+description: "Getting the released files open in Stata, Python or DuckDB."
+---
+
 # User guide
 
 ## Which file should I use?

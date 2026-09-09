@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Sources and licensing"
+description: "Upstream data sources, attribution and redistribution decisions."
+---
+
 # Sources and licensing
 
 ## CEPII BACI

@@ -1,4 +1,10 @@
-# BEOED methodology — pre-release v0.1.2
+---
+layout: default
+title: "How BEOED is built"
+description: "Construction of the trade core, the capability screen, and the entry and persistence models, with the validation design and interpretation limits."
+---
+
+# BEOED methodology — v0.1.4
 
 ## 1. Research objective
 
@@ -86,22 +92,31 @@ A coarse HS-chapter `product_group` separates manufacturing-like products from a
 
 ### Screening classes
 
-`screening_class` organizes product-market rows into descriptive questions:
+`screening_class` organizes product-market rows into descriptive questions. The eleven values below are the complete vocabulary the build emits, and the release QA gate fails if any other value appears, which is what keeps this list and the code from drifting apart. Section 10 defines the persistence-evidence and archetype terms used here.
 
-- `established_product_market_gap`: Bangladesh has RCA>=1 but less than 1% of the destination-product market;
-- `emerging_product_market_gap`: Bangladesh has at least USD 1 million of observed product exports, RCA<1 and less than 0.5% destination share;
-- `adjacent_manufacturing_requires_validation`: high adjacency in a manufacturing product without established RCA; firm/technology/standards/input feasibility must be checked;
-- `latent_endowment_or_other_requires_validation`: high adjacency in a non-manufacturing or endowment-dependent track; independent feasibility evidence is required;
-- `existing_strength_destination`: RCA>=1 and at least 1% destination share;
+- `excluded_regulated_product`: arms and ammunition (HS93), excluded from commercial screening and retained only as an underlying trade observation;
+- `existing_strength_destination`: RCA>=1 with persistent export evidence and at least 1% of the destination-product market;
+- `established_product_market_gap`: RCA>=1 with persistent export evidence but less than 1% of the destination-product market;
+- `rca_signal_requires_validation`: RCA>=1 and a small destination share, but without five-year persistence behind the product exports, so the comparative-advantage signal may rest on a single year;
+- `emerging_product_market_gap`: RCA<1 with persistent exports above USD 1 million, no import-dominance flag, and less than 0.5% destination share;
+- `recent_export_signal_requires_validation`: exports above USD 1 million appear only recently rather than persistently, and the durability of the underlying capability is unestablished;
+- `adjacent_downstream_manufacturing_requires_validation`: product-space adjacency in ordinary downstream manufacturing without established capability; firm, technology, standards and input feasibility must be checked;
+- `adjacent_advanced_technology_requires_validation`: adjacency in semiconductors, aircraft and comparable advanced-technology lines, where statistical proximity is least informative about feasibility;
+- `adjacent_process_industry_requires_validation`: adjacency in refining, smelting, basic chemicals and other continuous-process production, where feedstock, energy and scale dominate the decision;
+- `latent_endowment_recycling_or_other_requires_validation`: adjacency in agri-food, scrap and recycling, or other endowment-dependent tracks, which must not be read as an executable manufacturing opportunity;
 - `exploratory`: none of the above.
 
-`complexity_upgrade_flag` identifies non-established manufacturing products with at least median PCI and emerging/adjacent capability evidence. It is a research filter, not a recommendation.
+`complexity_upgrade_flag` identifies non-established downstream-manufacturing or advanced-technology products with at least median PCI and emerging/adjacent capability evidence, excluding import-dominant rows. It is a research filter, not a recommendation.
+
+### Estimation set for the complexity layer
+
+ECI, PCI and proximity are estimated on a filtered reporter set rather than on every economy in the source. An economy exporting only a few million dollars in total can reach RCA>=1 on a handful of lines and inflate the apparent ubiquity of exactly the products the index treats as rare. Economies below USD 1 billion of total merchandise exports, or with no product at RCA>=1, are therefore excluded from estimation; the thresholds sit in `config/build.yml` under `product_space`. Every product is retained, so the screening file's PCI coverage is unaffected, and `world_exports_usd` continues to be reported over all reporters with the estimation-set total available separately as `world_exports_estimation_set_usd`.
 
 ## 5. Entry model
 
 For cohort year `y`, eligible observations are destination-product markets above the minimum market-size threshold in which Bangladesh remains below the configured entry threshold. Features are observed at `y`. The outcome is whether Bangladesh crosses the threshold in any of `y+1...y+3`.
 
-The private model uses market size, reliably measured five-year market growth, supplier HHI, top-supplier share, destination familiarity, product experience, and absolute Bangladesh product/destination trade-scale variables. The baseline classifier is regularised logistic regression with imputation, standardisation, class weighting and probability calibration.
+The private model uses market size, reliably measured five-year market growth, supplier HHI, top-supplier share, destination familiarity, product experience, and absolute Bangladesh product/destination trade-scale variables. Growth enters through `market_cagr_5y_model`, which is blank wherever the five-year base is missing or below the configured minimum and is imputed at the training median. The published `market_cagr_5y` reports raw growth for description and is deliberately a different column: scoring the model on the raw series would feed it values from outside the support it was fitted on, since those rows were blank during estimation. The baseline classifier is regularised logistic regression with imputation, standardisation, class weighting and probability calibration.
 
 ## 6. Persistence model and durable-entry score
 
@@ -115,7 +130,11 @@ This multiplication is retained only as a **composite ranking diagnostic**. It i
 
 ## 7. Validation
 
-Validation is rolling and out-of-time: models are repeatedly trained on earlier cohorts and tested on the next available cohort. The report includes:
+Validation is rolling and out-of-time, and the training cohorts are separated from the test cohort by an embargo equal to the outcome horizon. A cohort observed at year `y` carries a label that only resolves at `y+3`, so training on every cohort up to `y_test - 1` would fit the model on outcomes drawn from the test period; the embargo removes that overlap and is set in `config/build.yml` under `validation`.
+
+A purely temporal split still trains and tests on the same `hs6 x destination` relationships, because each pair recurs across cohorts. Each model is therefore also validated on a pair-blocked split that assigns whole product-destination pairs to one side or the other, and both figures are written to `models/validation_report.json`. The gap between them measures how much of the apparent performance is relationship-specific memory rather than transferable structure, and the QA report raises a warning when it exceeds 0.05 of AUC. Any externally communicated performance claim should quote the pair-blocked figure.
+
+The report includes:
 
 - ROC-AUC;
 - precision-recall AUC, important because entry is rare;
@@ -125,7 +144,7 @@ Validation is rolling and out-of-time: models are repeatedly trained on earlier 
 - calibration intercept/slope and 10-bin expected calibration error;
 - event rates and exact train/test cohort years.
 
-The QA gate fails if the latest entry AUC falls below 0.80, the latest persistence AUC below 0.60, or either model has non-positive Brier skill. Calibration/lift thresholds generate warnings. Private probability fields should not be communicated externally without reviewing the complete validation report.
+The QA gate fails if the latest entry AUC falls below 0.80, the latest persistence AUC below 0.60, or either model has non-positive Brier skill. These thresholds now live in `config/build.yml` and were set against pre-embargo runs; they should be re-calibrated against the first embargoed, pair-blocked build rather than carried forward unexamined. Calibration/lift thresholds generate warnings. Private probability fields should not be communicated externally without reviewing the complete validation report.
 
 ## 8. QA gate
 
@@ -141,7 +160,7 @@ EPB product registration is an observed registry relationship, not proof of curr
 
 Later execution layers may add tariff disadvantage, logistics, certification/NTM intensity, machinery, input structure, financing, domestic-value capture and client-supplied firm information. A product-space signal becomes actionable only after these execution constraints are investigated.
 
-## v0.1.3: persistence and feasibility diagnostics
+## 10. Persistence evidence, import dominance and feasibility archetypes
 
 The latest-year export value is not treated as sufficient evidence of productive capability. BEOED now carries five-year product-export persistence measures: the number of years above USD 100,000 and USD 1 million, the five-year mean, and the latest five-year maximum. Public screening classes that use the words *established* or *emerging market gap* require persistent export evidence rather than a one-year spike.
 

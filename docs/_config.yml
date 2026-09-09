@@ -1,3 +1,20 @@
 title: Bangladesh Export Opportunity & Execution Database
-description: A research data product on Bangladesh product-market opportunities and execution feasibility.
-theme: jekyll-theme-minimal
+description: >-
+  A versioned research data product on Bangladesh product-market opportunity,
+  export entry and persistence, productive capability and observed firm evidence.
+
+# No gem-based theme. The documentation pages use docs/_layouts/default.html so that they
+# share the palette and header of the landing page; a theme would style them differently
+# from index.html, and index.html is the page people arrive on.
+plugins: []
+
+# index.html is the landing page. Markdown pages are converted because they now carry
+# front matter — without it Jekyll copies a .md file through verbatim and the browser
+# shows raw markup, which is what "Read methodology" used to do.
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+exclude:
+  - WEBSITE_DEPLOY.md

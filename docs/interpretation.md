@@ -1,3 +1,9 @@
+---
+layout: default
+title: "How to read the numbers"
+description: "What each index does and does not establish."
+---
+
 # Interpretation and cautions
 
 1. **Large market is not high potential.** A large destination-product market may be inaccessible because of tariffs, standards, buyer structure, technology or firm capability.

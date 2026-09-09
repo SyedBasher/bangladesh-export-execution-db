@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Distribution through GitHub"
+description: "How releases and large files are distributed."
+---
+
 # GitHub distribution architecture
 
 ## Public repository / GitHub Pages

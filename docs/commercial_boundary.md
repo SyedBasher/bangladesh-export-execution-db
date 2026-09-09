@@ -1,3 +1,9 @@
+---
+layout: default
+title: "The commercial boundary"
+description: "Which layers are public and which are reserved for commissioned work."
+---
+
 # Public versus commissioned data
 
 BEOED is designed as a research infrastructure asset, not a one-off spreadsheet.

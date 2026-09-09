@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Build notes, v0.1 to v0.4"
+description: "Layer-by-layer notes on what each build stage adds."
+---
+
 # BEOED v0.1–v0.4 build notes
 
 ## v0.1.1 QA revision

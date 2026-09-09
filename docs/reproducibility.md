@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Reproducing a build"
+description: "Environment, vintages and the rule against overwriting historical releases."
+---
+
 # Reproducibility
 
 ## Build

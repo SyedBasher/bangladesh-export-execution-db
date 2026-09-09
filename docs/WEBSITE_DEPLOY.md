@@ -1,3 +1,9 @@
+---
+layout: default
+title: "Deploying the website"
+description: "GitHub Pages configuration for the /docs folder."
+---
+
 # Deploy the BEOED website with GitHub Pages
 
 This package is designed for GitHub Pages served from the repository's `/docs` folder.
