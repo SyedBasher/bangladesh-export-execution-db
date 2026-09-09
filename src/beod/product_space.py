@@ -10,16 +10,44 @@ def zscore(x):
     return (x-np.nanmean(x))/sd if sd > 0 else np.zeros_like(x, dtype=float)
 
 
-def compute_latest_complexity(country_product_file: Path, bd_code: int = 50) -> tuple[pd.DataFrame,pd.DataFrame]:
+DEFAULT_MIN_COUNTRY_EXPORTS_USD = 1_000_000_000.0
+DEFAULT_MIN_COUNTRY_DIVERSITY = 1
+
+
+def compute_latest_complexity(
+    country_product_file: Path,
+    bd_code: int = 50,
+    min_country_exports_usd: float = DEFAULT_MIN_COUNTRY_EXPORTS_USD,
+    min_country_diversity: int = DEFAULT_MIN_COUNTRY_DIVERSITY,
+) -> tuple[pd.DataFrame,pd.DataFrame]:
     """Transparent Hausmann-Hidalgo-style RCA/ECI/PCI/product-space layer.
 
-    These are internally derived measures. They should be benchmarked against an
+    The complexity literature estimates these measures on a filtered reporter set rather
+    than on every economy that appears in the source. Micro-reporters and entrepot
+    territories attain RCA>=1 on a handful of lines, which inflates the ubiquity of exactly
+    the products the index is supposed to treat as rare and pushes noise into the tails of
+    PCI. Economies below ``min_country_exports_usd`` of total merchandise exports, or below
+    ``min_country_diversity`` products at RCA>=1, are therefore excluded from estimation.
+    All products are retained, so PCI coverage of the screening file is unaffected.
+
+    These remain internally derived measures. They should be benchmarked against an
     independent implementation before external publication of exact ECI/PCI ranks.
     """
     d = pd.read_parquet(country_product_file, columns=["country_code","hs6","export_value_usd"])
     d["hs6"] = d["hs6"].astype(str).str.zfill(6)
-    countries = np.sort(d["country_code"].unique())
+    # The product universe is fixed before any reporter filtering. Narrowing the rows first
+    # would silently drop products exported only by excluded economies, and those products
+    # would then be missing from the screening merge rather than merely uninformative.
     products = np.sort(d["hs6"].unique())
+    world_exports_full = (
+        d.groupby("hs6")["export_value_usd"].sum().reindex(products).fillna(0.0).to_numpy(float)
+    )
+    if min_country_exports_usd and min_country_exports_usd > 0:
+        totals = d.groupby("country_code")["export_value_usd"].sum()
+        keep = set(totals[totals >= float(min_country_exports_usd)].index.tolist())
+        keep.add(bd_code)
+        d = d[d["country_code"].isin(keep)]
+    countries = np.sort(d["country_code"].unique())
     ci = {c:i for i,c in enumerate(countries)}
     pi = {p:i for i,p in enumerate(products)}
     X = np.zeros((len(countries),len(products)), dtype=np.float64)
@@ -34,7 +62,7 @@ def compute_latest_complexity(country_product_file: Path, bd_code: int = 50) -> 
     M = (rca >= 1.0).astype(np.float64)
     kc = M.sum(axis=1)
     kp = M.sum(axis=0)
-    valid_c = kc > 0
+    valid_c = kc >= max(1, int(min_country_diversity))
     valid_p = kp > 0
     B = np.zeros_like(M)
     B[np.ix_(valid_c,valid_p)] = M[np.ix_(valid_c,valid_p)] / np.sqrt(np.outer(kc[valid_c],kp[valid_p]))
@@ -51,17 +79,26 @@ def compute_latest_complexity(country_product_file: Path, bd_code: int = 50) -> 
 
     eci = zscore(eci_raw)
     pci = zscore(pci_raw)
+    # An economy outside the estimation set contributes an all-zero row to B and would
+    # otherwise be handed a numerically valid but meaningless ECI.
+    eci = np.where(valid_c, eci, np.nan)
     cdf = pd.DataFrame({
         "country_code":countries,
         "eci":eci,
         "diversity_rca1":kc.astype(int),
         "total_exports_usd":ctot,
+        "in_estimation_set":valid_c,
     })
+    cdf["min_country_exports_usd"] = float(min_country_exports_usd)
+    cdf["min_country_diversity"] = int(min_country_diversity)
     pdf = pd.DataFrame({
         "hs6":products,
         "pci":pci,
         "ubiquity_rca1":kp.astype(int),
-        "world_exports_usd":ptot,
+        # Reported over all reporters, not just the estimation set, so the published world
+        # market size stays comparable with the destination-market figures in v0.1.
+        "world_exports_usd":world_exports_full,
+        "world_exports_estimation_set_usd":ptot,
     })
     pdf["pci_rank"] = pdf["pci"].rank(method="min",ascending=False).astype("Int64")
     pdf["pci_percentile"] = pdf["pci"].rank(pct=True,method="average")

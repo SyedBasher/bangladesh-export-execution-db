@@ -13,11 +13,21 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+# ``market_cagr_5y_model`` rather than the published ``market_cagr_5y``: the public
+# column reports raw growth even from a de minimis base, which is useful description but
+# was never what the model was fitted on. See features.add_model_growth_feature.
 FEATURES = [
-    "log_market_usd","market_cagr_5y","supplier_hhi","top_supplier_share",
+    "log_market_usd","market_cagr_5y_model","supplier_hhi","top_supplier_share",
     "destination_familiarity","product_experience",
     "log_product_exports_usd","log_destination_exports_usd","log_product_destinations",
 ]
+
+# Cohort y is labelled using outcomes observed in y+1..y+OUTCOME_HORIZON_YEARS. A test
+# cohort must therefore be separated from the training cohorts by at least this many
+# years, or the training labels are drawn from the test period.
+OUTCOME_HORIZON_YEARS = 3
+
+PAIR_KEYS = ["hs6", "destination_code"]
 
 
 @dataclass
@@ -141,28 +151,78 @@ def fit_all(df: pd.DataFrame, outcome: str):
     return model
 
 
-def rolling_temporal_validation(panel: pd.DataFrame, outcome: str, min_train_years: int = 2) -> list[ModelReport]:
+def rolling_temporal_validation(
+    panel: pd.DataFrame,
+    outcome: str,
+    min_train_years: int = 2,
+    embargo_years: int = OUTCOME_HORIZON_YEARS,
+) -> list[ModelReport]:
+    """Roll forward through cohorts, holding out one year at a time.
+
+    Training cohorts are separated from the test cohort by ``embargo_years``. Without the
+    embargo a cohort observed at ``test_year - 1`` carries a label that resolves at
+    ``test_year + 2``, so the fitted model has already seen the test period's outcomes and
+    the resulting AUC is not an out-of-time number in any useful sense.
+    """
     years = sorted(panel["year"].dropna().astype(int).unique())
     reports = []
     for i in range(min_train_years, len(years)):
         test_year = years[i]
-        train = panel[panel["year"] < test_year].copy()
+        train = panel[panel["year"] <= test_year - 1 - embargo_years].copy()
         test = panel[panel["year"] == test_year].copy()
         if train.empty or test.empty or train[outcome].nunique() < 2 or test[outcome].nunique() < 2:
+            continue
+        if train["year"].nunique() < min_train_years:
             continue
         _, _, rep = fit_out_of_time(train, test, outcome)
         reports.append(rep)
     return reports
 
 
-def temporal_validate_and_refit(panel: pd.DataFrame, outcome: str):
+def pair_blocked_validation(
+    panel: pd.DataFrame,
+    outcome: str,
+    holdout_fraction: float = 0.25,
+    seed: int = 42,
+) -> ModelReport | None:
+    """Hold out whole product-destination pairs rather than whole years.
+
+    The same ``hs6 x destination_code`` pair recurs across cohorts, so a purely temporal
+    split still trains and tests on the same relationships and reports a more confident
+    number than the data supports. Splitting on a hash of the pair keeps every cohort of a
+    given pair on one side of the split, and the gap between this figure and the temporal
+    one is the honest measure of how much of the fit is pair-specific memory.
+    """
+    keys = [k for k in PAIR_KEYS if k in panel.columns]
+    if not keys or panel.empty:
+        return None
+    pair = panel[keys].astype(str).agg("|".join, axis=1)
+    bucket = pd.util.hash_array(pair.to_numpy(dtype=object), hash_key=f"{seed:016d}") % 1000
+    in_test = bucket < int(round(holdout_fraction * 1000))
+    train = panel.loc[~in_test].copy()
+    test = panel.loc[in_test].copy()
+    if train.empty or test.empty or train[outcome].nunique() < 2 or test[outcome].nunique() < 2:
+        return None
+    _, _, rep = fit_out_of_time(train, test, outcome)
+    return rep
+
+
+def temporal_validate_and_refit(
+    panel: pd.DataFrame,
+    outcome: str,
+    embargo_years: int = OUTCOME_HORIZON_YEARS,
+):
     if panel.empty:
         raise ValueError(f"No observations for {outcome}")
-    rolling = rolling_temporal_validation(panel, outcome, min_train_years=2)
+    rolling = rolling_temporal_validation(panel, outcome, min_train_years=2, embargo_years=embargo_years)
     if not rolling:
-        raise ValueError("Insufficient cohort variation for rolling out-of-time validation")
+        raise ValueError(
+            "Insufficient cohort variation for embargoed rolling out-of-time validation; "
+            f"the panel needs at least {embargo_years + 3} usable cohort years"
+        )
+    pair_blocked = pair_blocked_validation(panel, outcome)
     final = fit_all(panel, outcome)
-    return final, rolling[-1], rolling
+    return final, rolling[-1], rolling, pair_blocked
 
 
 def score_model(model, df: pd.DataFrame) -> np.ndarray:

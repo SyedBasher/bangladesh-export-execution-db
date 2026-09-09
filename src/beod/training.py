@@ -3,7 +3,12 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 import numpy as np
-from .features import reliable_growth_for_model, add_experience_features, add_absolute_model_features
+from .features import (
+    safe_cagr,
+    add_experience_features,
+    add_absolute_model_features,
+    add_model_growth_feature,
+)
 
 
 def _add_model_features(df: pd.DataFrame, *, prod_usd: str, prod_dest: str, dest_usd: str) -> pd.DataFrame:
@@ -67,7 +72,8 @@ def make_transition_panel(agg_dir: Path, years: list[int], entry_usd: float = 10
         if df.empty:
             continue
         df["hs6"] = df["hs6"].astype(str).str.zfill(6)
-        df["market_cagr_5y"] = reliable_growth_for_model(df["market_base"], df["destination_market_usd"], 5)
+        df["market_cagr_5y"] = safe_cagr(df["market_base"], df["destination_market_usd"], 5)
+        df = add_model_growth_feature(df, base_col="market_base")
         df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd")
         df["feature_year"] = y
         df["entry_within_3y"] = (df["future_max"] >= entry_usd).astype(int)
@@ -130,7 +136,8 @@ def make_survival_panel(agg_dir: Path, years: list[int], entry_usd: float = 100_
         if df.empty:
             continue
         df["hs6"] = df["hs6"].astype(str).str.zfill(6)
-        df["market_cagr_5y"] = reliable_growth_for_model(df["market_base"], df["destination_market_usd"], 5)
+        df["market_cagr_5y"] = safe_cagr(df["market_base"], df["destination_market_usd"], 5)
+        df = add_model_growth_feature(df, base_col="market_base")
         df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd")
         df["active_after_3y"] = (df["bd_y3"] >= entry_usd).astype(int)
         frames.append(df)

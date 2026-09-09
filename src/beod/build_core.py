@@ -6,7 +6,14 @@ import duckdb
 import pandas as pd
 import numpy as np
 
-from .features import safe_cagr, add_experience_features, add_absolute_model_features, add_transparent_indices, diagnostic_flags
+from .features import (
+    safe_cagr,
+    add_experience_features,
+    add_absolute_model_features,
+    add_transparent_indices,
+    add_model_growth_feature,
+    diagnostic_flags,
+)
 
 
 def _extract_member(zf: zipfile.ZipFile, member: str, temp_dir: Path) -> Path:
@@ -240,13 +247,20 @@ def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024
     df["market_cagr_5y"] = safe_cagr(df["market_base_usd_5y"], df["destination_market_usd"], latest_year-base_year)
     df["bd_product_exports_5y_mean_usd"] = df["bd_product_exports_5y_total_usd"] / 5.0
     df["bd_product_net_exports_usd"] = df["bd_product_exports_usd"] - df["bd_product_imports_usd"]
-    df["bd_product_log_export_import_ratio"] = (
+    # Kept under 32 characters so pandas.to_stata does not silently truncate it in the
+    # released .dta; a longer name shares a prefix with its neighbours and can collide.
+    df["bd_product_log_exp_imp_ratio"] = (
         np.log1p(pd.to_numeric(df["bd_product_exports_usd"],errors="coerce").fillna(0).clip(lower=0))
         - np.log1p(pd.to_numeric(df["bd_product_imports_usd"],errors="coerce").fillna(0).clip(lower=0))
     )
     df = add_experience_features(df)
     df = add_absolute_model_features(df)
     df["log_market_usd"] = np.log1p(df["destination_market_usd"])
+    # The predictive layer is scored on the same growth construction it was fitted on.
+    df = add_model_growth_feature(
+        df, base_col="market_base_usd_5y", years=latest_year-base_year,
+        min_base_usd=growth_base_min_usd,
+    )
     df = add_transparent_indices(df, base_col="market_base_usd_5y", growth_base_min_usd=growth_base_min_usd)
     df["diagnostic_flags"] = df.apply(diagnostic_flags, axis=1)
     if metadata_dir is not None:

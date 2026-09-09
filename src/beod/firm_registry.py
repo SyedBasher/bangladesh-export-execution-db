@@ -4,11 +4,67 @@ import pandas as pd
 import numpy as np
 
 
+# EPB records sector text as free entry, so the same activity arrives as "Leather",
+# "Leather Goods", "Leather Shoe" and "Sandal". Left as-is it produces a filter list of
+# near-duplicates in which no single choice returns all the relevant firms. The raw tags
+# are preserved; this mapping only adds a controlled column beside them.
+SECTOR_GROUPS = {
+    'bicycle': 'Bicycles & parts',
+    'bicycle parts': 'Bicycles & parts',
+    'complete bicycle': 'Bicycles & parts',
+    'ceramic goods': 'Ceramics',
+    'jute': 'Jute goods',
+    'jute goods': 'Jute goods',
+    'pharmaceutical': 'Pharmaceuticals',
+    'footwear': 'Leather & footwear',
+    'leather': 'Leather & footwear',
+    'leather goods': 'Leather & footwear',
+    'leather shoe': 'Leather & footwear',
+    'leather gloves': 'Leather & footwear',
+    'leather bags': 'Leather & footwear',
+    'sandal': 'Leather & footwear',
+    'shoe': 'Leather & footwear',
+    'bag': 'Leather & footwear',
+    'pvc pipe': 'Plastics & melamine',
+    'melamine': 'Plastics & melamine',
+    'plastic goods': 'Plastics & melamine',
+    'plastic products': 'Plastics & melamine',
+    'plastic furniture': 'Plastics & melamine',
+    'plastic hanger': 'Plastics & melamine',
+    'plastic household': 'Plastics & melamine',
+    'plastic houseware': 'Plastics & melamine',
+    'plastic household apparel': 'Plastics & melamine',
+    'woven apparel': 'Apparel',
+}
+
+UNMAPPED_SECTOR_GROUP = 'Other'
+
+
+def sector_groups_for(tags: str) -> str:
+    """Collapse one firm's free-text sector tags to a semicolon list of canonical groups."""
+    parts = [t.strip().lower() for t in str(tags or '').replace(',', ';').split(';')]
+    groups = []
+    for part in parts:
+        if not part:
+            continue
+        g = SECTOR_GROUPS.get(part, UNMAPPED_SECTOR_GROUP)
+        if g not in groups:
+            groups.append(g)
+    return ';'.join(groups)
+
+
 def load_seed_registry(seed_dir: Path):
     firms = pd.read_csv(seed_dir/'firm_registry_seed.csv')
     links = pd.read_csv(seed_dir/'firm_product_links_seed.csv', dtype={'observed_hs_code':str,'hs4':str,'hs2':str})
-    for c in ['observed_hs_code','hs4','hs2']:
-        links[c] = links[c].astype(str).str.replace(r'\.0$','',regex=True).str.zfill({'observed_hs_code':4,'hs4':4,'hs2':2}[c])
+    # observed_hs_code is the registration string exactly as EPB published it and may be
+    # HS4 or HS8; zero-padding it to width 4 would have implied a uniform grain it does not
+    # have. hs4/hs2 remain the normalised join keys.
+    links['observed_hs_code'] = links['observed_hs_code'].astype(str).str.replace(r'\.0$','',regex=True).str.strip()
+    short = links['observed_hs_code'].str.len() < 4
+    links.loc[short,'observed_hs_code'] = links.loc[short,'observed_hs_code'].str.zfill(4)
+    links['observed_digits'] = links['observed_hs_code'].str.len()
+    for c, width in (('hs4',4),('hs2',2)):
+        links[c] = links[c].astype(str).str.replace(r'\.0$','',regex=True).str.zfill(width)
     return firms, links
 
 
@@ -22,6 +78,7 @@ def build_firm_capability_features(firms: pd.DataFrame, links: pd.DataFrame):
              .agg(observed_hs4_count=('hs4','nunique'), observed_hs2_count=('hs2','nunique'))
              .reset_index())
     out = firms.merge(agg,on='epb_exporter_id',how='left')
+    out['sector_group'] = out['sector_tags'].map(sector_groups_for)
     out['observed_hs4_count'] = out['observed_hs4_count'].fillna(0).astype(int)
     out['observed_hs2_count'] = out['observed_hs2_count'].fillna(0).astype(int)
     out['capability_breadth_percentile'] = out['observed_hs4_count'].rank(pct=True, method='average')

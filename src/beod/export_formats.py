@@ -10,7 +10,7 @@ PUBLIC_COLS = [
     "year","hs6","product_name","destination_code","destination_name","iso3",
     "market_base_usd_5y","destination_market_usd","bd_exports_to_destination_usd",
     "bd_product_exports_usd","bd_product_destinations","bd_product_imports_usd","bd_product_import_origins",
-    "bd_product_net_exports_usd","bd_product_log_export_import_ratio","bd_product_positive_years_5y",
+    "bd_product_net_exports_usd","bd_product_log_exp_imp_ratio","bd_product_positive_years_5y",
     "bd_product_years_ge_100k_5y","bd_product_years_ge_1m_5y","bd_product_exports_5y_mean_usd",
     "bd_product_exports_5y_max_usd","bd_market_share","market_cagr_5y",
     "market_growth_status","supplier_hhi","top_supplier_share","destination_familiarity",
@@ -27,8 +27,35 @@ V02_PUBLIC_EXTRA = [
 ]
 
 
+STATA_MAX_NAME_LEN = 32
+
+
+def _check_stata_names(df: pd.DataFrame) -> None:
+    """Fail loudly rather than let pandas silently truncate a released variable name.
+
+    ``to_stata`` shortens anything over 32 characters and only emits a warning, so two
+    columns sharing a long prefix can quietly become one in the .dta while the Parquet and
+    CSV releases still carry both. Any column added here must be short enough to survive.
+    """
+    # Collisions are reported first because they are the failure that actually loses data:
+    # two distinct released variables becoming one column in the .dta.
+    truncated = {}
+    for c in df.columns:
+        truncated.setdefault(str(c)[:STATA_MAX_NAME_LEN], []).append(str(c))
+    collisions = {k: v for k, v in truncated.items() if len(v) > 1}
+    if collisions:
+        raise ValueError(f"Column names collide when truncated for Stata: {collisions}")
+    long_names = [c for c in df.columns if len(str(c)) > STATA_MAX_NAME_LEN]
+    if long_names:
+        raise ValueError(
+            "Column names exceed Stata's 32-character limit and would be truncated in the "
+            f"released .dta: {sorted(long_names)}. Rename them at construction."
+        )
+
+
 def _stata_safe(df: pd.DataFrame) -> pd.DataFrame:
     """Return a Stata-safe copy while preserving analytical numeric values."""
+    _check_stata_names(df)
     out = df.copy()
     if "hs6" in out.columns:
         out["hs6"] = out["hs6"].astype("string").fillna("").str.zfill(6).astype(str)
@@ -41,6 +68,9 @@ def _stata_safe(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _write_stata_optional(df: pd.DataFrame, path: Path):
+    # A name that would be truncated is a schema defect, not a transient export problem,
+    # so it is raised before the tolerant block below rather than downgraded to a warning.
+    _check_stata_names(df)
     try:
         _stata_safe(df).to_stata(path, write_index=False, version=118)
     except (ValueError, TypeError, NotImplementedError) as exc:

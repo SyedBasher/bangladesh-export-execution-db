@@ -6,6 +6,13 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from .screening import (
+    SCREENING_CLASSES,
+    CAPABILITY_STATUSES,
+    CAPABILITY_EVIDENCE_STATUSES,
+    FEASIBILITY_ARCHETYPES,
+)
+
 BAD_TEXT_RE = re.compile(r"Ã|Â|â€|ðŸ")
 
 
@@ -18,14 +25,28 @@ def _bounds_fail(s: pd.Series, lo: float, hi: float, tol: float = 1e-9) -> int:
     return int(((x < lo-tol) | (x > hi+tol)).sum())
 
 
-def _check_model_quality(validation: dict | None, failures: list[str], warnings: list[str]) -> dict | None:
+def _check_model_quality(
+    validation: dict | None,
+    failures: list[str],
+    warnings: list[str],
+    thresholds: dict | None = None,
+) -> dict | None:
     if not validation:
         warnings.append("validation report missing")
         return None
+    t = thresholds or {}
     out = {}
     specs = {
-        "entry_probability_3y": {"min_auc":0.80, "min_lift":5.0, "slope":(0.70,1.30)},
-        "persistence_probability_3y": {"min_auc":0.60, "min_lift":1.20, "slope":(0.60,1.50)},
+        "entry_probability_3y": {
+            "min_auc": float(t.get("entry_min_auc", 0.80)),
+            "min_lift": float(t.get("entry_min_lift", 5.0)),
+            "slope": (0.70, 1.30),
+        },
+        "persistence_probability_3y": {
+            "min_auc": float(t.get("persistence_min_auc", 0.60)),
+            "min_lift": float(t.get("persistence_min_lift", 1.20)),
+            "slope": (0.60, 1.50),
+        },
     }
     for key, rule in specs.items():
         block = validation.get(key)
@@ -33,6 +54,7 @@ def _check_model_quality(validation: dict | None, failures: list[str], warnings:
             warnings.append(f"{key} validation block missing")
             continue
         latest = block.get("latest_holdout", {})
+        pair = block.get("pair_blocked_holdout") or {}
         out[key] = {
             "auc": latest.get("auc"),
             "pr_auc": latest.get("pr_auc"),
@@ -41,7 +63,22 @@ def _check_model_quality(validation: dict | None, failures: list[str], warnings:
             "calibration_intercept": latest.get("calibration_intercept"),
             "calibration_slope": latest.get("calibration_slope"),
             "ece_10bin": latest.get("ece_10bin"),
+            "pair_blocked_auc": pair.get("auc"),
+            "pair_blocked_pr_auc": pair.get("pr_auc"),
         }
+        # A temporal split still trains and tests on the same hs6 x destination pairs, so a
+        # large gap against the pair-blocked figure means the headline number is carried by
+        # relationship-specific memory rather than by transferable structure.
+        if not pair:
+            warnings.append(f"{key} has no pair-blocked holdout; temporal AUC may be optimistic")
+        elif latest.get("auc") is not None and pair.get("auc") is not None:
+            gap = float(latest["auc"]) - float(pair["auc"])
+            out[key]["temporal_minus_pair_blocked_auc"] = gap
+            if gap > 0.05:
+                warnings.append(
+                    f"{key} temporal AUC exceeds pair-blocked AUC by {gap:.3f}; "
+                    "report the pair-blocked figure alongside any external claim"
+                )
         auc = latest.get("auc")
         skill = latest.get("brier_skill")
         lift = latest.get("top_5pct_lift")
@@ -68,6 +105,7 @@ def audit_release(
     eci_path: Path | None,
     validation_path: Path | None,
     min_market_usd: float,
+    model_thresholds: dict | None = None,
 ) -> dict:
     pub = pd.read_parquet(public_path)
     failures: list[str] = []
@@ -85,13 +123,16 @@ def audit_release(
         if c in pub:
             bad_text += int(pub[c].astype("string").fillna("").str.contains(BAD_TEXT_RE).sum())
 
-    share_identity = np.nanmax(np.abs(
+    share_gap = np.abs(
         pd.to_numeric(pub["bd_market_share"], errors="coerce").to_numpy(float)
         - (
             pd.to_numeric(pub["bd_exports_to_destination_usd"], errors="coerce").to_numpy(float)
             / pd.to_numeric(pub["destination_market_usd"], errors="coerce").replace(0,np.nan).to_numpy(float)
         )
-    ))
+    )
+    # np.nanmax raises on an all-NaN slice, which would turn an empty or fully missing
+    # column into a crash rather than a reported QA failure.
+    share_identity = float(np.nanmax(share_gap)) if np.isfinite(share_gap).any() else np.nan
 
     missing_iso_destinations = []
     if "destination_name" in pub and iso_blank.any():
@@ -113,7 +154,7 @@ def audit_release(
         "destination_name_missing_rate": dest_missing,
         "product_name_missing_rate": product_missing,
         "mojibake_row_cells": bad_text,
-        "share_identity_max_abs_error": float(share_identity) if np.isfinite(share_identity) else None,
+        "share_identity_max_abs_error": share_identity if np.isfinite(share_identity) else None,
         "zero_bd_export_share": float((pd.to_numeric(pub["bd_exports_to_destination_usd"],errors="coerce").fillna(0)==0).mean()),
         "screening_bd_exports_usd": float(pd.to_numeric(pub["bd_exports_to_destination_usd"],errors="coerce").fillna(0).sum()),
         "market_growth_status_counts": {str(k):int(v) for k,v in growth_counts.items()},
@@ -210,6 +251,26 @@ def audit_release(
             bad_import = int((v["screening_class"].eq("emerging_product_market_gap") & v["import_dominance_flag"].fillna(False)).sum())
             if bad_import:
                 failures.append(f"{bad_import} emerging market-gap rows are import-dominant")
+        # Any value the build emits that is not in the canonical vocabulary is a released
+        # category with no published definition, which is how the data dictionary fell
+        # behind the code between v0.1.2 and v0.1.3.
+        vocab = {
+            "screening_class": SCREENING_CLASSES,
+            "capability_status": CAPABILITY_STATUSES,
+            "capability_evidence_status": CAPABILITY_EVIDENCE_STATUSES,
+            "feasibility_archetype": FEASIBILITY_ARCHETYPES,
+        }
+        for col, allowed in vocab.items():
+            if col in v:
+                seen = set(v[col].dropna().astype(str).unique())
+                unknown = sorted(seen - set(allowed))
+                if unknown:
+                    failures.append(f"{col} emits values absent from the documented vocabulary: {unknown}")
+        v02_summary["undocumented_category_values"] = {
+            col: sorted(set(v[col].dropna().astype(str).unique()) - set(allowed))
+            for col, allowed in vocab.items() if col in v
+        }
+
         if "commercial_screen_exclusion" in v and "screening_class" in v:
             excluded = v["commercial_screen_exclusion"].ne("none")
             allowed = v["screening_class"].eq("excluded_regulated_product")
@@ -248,7 +309,7 @@ def audit_release(
             warnings.append("ECI table contains fewer than 150 economies; inspect country coverage")
 
     validation = json.loads(validation_path.read_text(encoding="utf-8")) if validation_path and validation_path.exists() else None
-    model_quality = _check_model_quality(validation, failures, warnings)
+    model_quality = _check_model_quality(validation, failures, warnings, model_thresholds)
 
     return {
         "qa_pass": len(failures) == 0,

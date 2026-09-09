@@ -32,6 +32,42 @@ def reliable_growth_for_model(
     return g.where(pd.to_numeric(v0, errors="coerce") >= float(min_base_usd))
 
 
+# The public snapshot reports the raw five-year CAGR because users asked for the
+# descriptive number, while the predictive layer must never see growth computed off a
+# de minimis base. Publishing one column and modelling on another silently changed the
+# meaning of the feature between fitting and scoring, so the model input is now a named
+# column of its own and both paths construct it with this single function.
+MODEL_GROWTH_COL = "market_cagr_5y_model"
+
+
+def add_model_growth_feature(
+    df: pd.DataFrame,
+    *,
+    base_col: str,
+    current_col: str = "destination_market_usd",
+    years: int = 5,
+    min_base_usd: float = DEFAULT_GROWTH_BASE_MIN_USD,
+) -> pd.DataFrame:
+    """Attach the growth feature the entry/persistence models are fitted and scored on.
+
+    Rows whose historical base is missing or below ``min_base_usd`` receive NaN and are
+    handled downstream by the model pipeline's median imputer. Training and scoring must
+    call this function so that an unreliable base is represented identically in both.
+    """
+    out = df.copy()
+    if base_col in out.columns:
+        base = pd.to_numeric(out[base_col], errors="coerce")
+    else:
+        base = pd.Series(np.nan, index=out.index, dtype=float)
+    out[MODEL_GROWTH_COL] = reliable_growth_for_model(
+        base,
+        pd.to_numeric(out[current_col], errors="coerce"),
+        years,
+        min_base_usd=min_base_usd,
+    )
+    return out
+
+
 def add_experience_features(
     df: pd.DataFrame,
     product_col: str = "hs6",

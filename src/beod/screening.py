@@ -4,6 +4,50 @@ import numpy as np
 import pandas as pd
 
 
+# The canonical set of values ``add_capability_screen`` may emit. The release QA gate
+# fails on anything outside it, which is what stops the published data dictionary from
+# drifting behind the code the way the v0.1.2 class names did.
+SCREENING_CLASSES = (
+    "excluded_regulated_product",
+    "existing_strength_destination",
+    "established_product_market_gap",
+    "rca_signal_requires_validation",
+    "emerging_product_market_gap",
+    "recent_export_signal_requires_validation",
+    "adjacent_downstream_manufacturing_requires_validation",
+    "adjacent_advanced_technology_requires_validation",
+    "adjacent_process_industry_requires_validation",
+    "latent_endowment_recycling_or_other_requires_validation",
+    "exploratory",
+)
+
+CAPABILITY_STATUSES = (
+    "established_rca",
+    "emerging_observed",
+    "adjacent_observed",
+    "latent_adjacent",
+    "distant_or_unobserved",
+)
+
+CAPABILITY_EVIDENCE_STATUSES = (
+    "persistent_large",
+    "persistent_small",
+    "recent_large",
+    "recent_small",
+    "minimal_or_none",
+)
+
+FEASIBILITY_ARCHETYPES = (
+    "regulated_excluded",
+    "recycling_scrap",
+    "process_capital_intensive",
+    "advanced_technology_requires_validation",
+    "downstream_manufacturing",
+    "agri_food_endowment_or_processing",
+    "other_or_endowment_dependent",
+)
+
+
 def _hs2(series: pd.Series) -> pd.Series:
     return pd.to_numeric(series.astype("string").str.zfill(6).str[:2], errors="coerce").astype("Int64")
 
