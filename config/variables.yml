@@ -275,13 +275,27 @@ variables:
   public: true
   definition: Bangladesh product exports minus product imports in the latest BACI year; a trade-position diagnostic, not domestic value added.
   source: BEOED calculation from BACI.
-- name: bd_product_log_export_import_ratio
+- name: bd_product_log_exp_imp_ratio
   table: product_market_latest
   type: double
   layer: manufactured
   public: true
-  definition: log(1+exports) minus log(1+imports) for the HS6 product; a scale-stable trade-position diagnostic.
+  definition: log(1+exports) minus log(1+imports) for the HS6 product; a scale-stable trade-position diagnostic. Named to stay within Stata's 32-character variable-name limit.
   source: BEOED calculation from BACI.
+- name: market_cagr_5y_model
+  table: execution_private
+  type: double
+  layer: manufactured
+  public: false
+  definition: The five-year CAGR as supplied to the entry and persistence models, blank where the historical base is missing or below the configured minimum. Distinct from the published market_cagr_5y, which reports raw growth for description; the models are fitted and scored on this column so an unreliable base is represented the same way in both.
+  source: BEOED calculation from BACI.
+- name: world_exports_estimation_set_usd
+  table: product_market_screening_v02
+  type: double
+  layer: derived
+  public: true
+  definition: World exports of the HS6 product summed over the economies retained in the complexity estimation set only. Compare with world_exports_usd, which covers all reporters.
+  source: Derived from BACI 202601.
 - name: capability_evidence_status
   table: product_market_screening_v02
   type: string
