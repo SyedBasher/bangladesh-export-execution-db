@@ -51,9 +51,17 @@ def test_mini_pipeline(tmp_path: Path):
     assert "DEU" in set(snap["iso3"].dropna())
     assert snap["bd_market_share"].between(0, 1).all()
     assert snap["market_attractiveness"].between(0, 100).all()
+    # The snapshot must carry the model's own growth column so scoring matches fitting,
+    # and that column must stay out of the public release.
+    assert "market_cagr_5y_model" in snap.columns
 
     public = tmp_path / "public"
     export_public(snap, public, sample_rows=10)
+    released = pd.read_parquet(public/"beoed_public_latest.parquet")
+    assert "market_cagr_5y_model" not in released.columns
+    assert "market_cagr_5y" in released.columns
+    assert "bd_product_log_exp_imp_ratio" in released.columns
+    assert all(len(c) <= 32 for c in released.columns)
     build_duckdb(public, public/"beoed_public.duckdb")
     assert (public/"beoed_public_latest.parquet").exists()
     assert (public/"beoed_public_latest.dta").exists()
