@@ -29,30 +29,30 @@ FEATURES = [
 OUTCOME_HORIZON_YEARS = 3
 
 
-def required_embargo_years(outcome_horizon_years: int = OUTCOME_HORIZON_YEARS,
-                           feature_lag_years: int = 0) -> int:
+def required_embargo_years(outcome_horizon_years: int = OUTCOME_HORIZON_YEARS) -> int:
     """The embargo the validation split needs, derived from the outcome horizon.
 
-    The condition that matters is that every training label has resolved by the test
-    cohort's feature year. A training cohort ``y`` is labelled from outcomes observed in
-    ``y+1..y+horizon``, so its label resolves at ``y + horizon``. The split keeps training
-    cohorts with ``year <= test_year - 1 - embargo``. When features are observed in the
-    cohort year itself (the entry panel) the condition ``y + horizon <= test_year`` is met
-    exactly by ``embargo = horizon - 1``; a larger embargo discards usable cohorts without
-    removing any leakage, and a smaller one trains on outcomes drawn from the test period.
+    The rule: every training label must have resolved by the forecast date, and the
+    forecast date is the panel's cohort year. For the entry panel that is the feature
+    year. For the persistence panel it is the entry year, not the earlier feature year,
+    because a pair cannot be known to be a fresh entrant before the year it enters.
 
-    ``feature_lag_years`` is the number of years by which a panel's features precede its
-    cohort year. The persistence panel is indexed by the entry year ``y`` but its features
-    are observed at ``y-1``, so its test cohort's feature year is ``test_year - 1`` and the
-    same condition requires one more year.
+    A training cohort ``y`` is labelled from outcomes in ``y+1..y+horizon``, so its label
+    resolves at ``y + horizon``. The split keeps training cohorts with
+    ``year <= test_year - 1 - embargo``, and ``y + horizon <= test_year`` is met exactly by
+    ``embargo = horizon - 1``. Expressed in cohort years the same rule therefore applies to
+    both models. Example, persistence with a three-year horizon: a 2018 entrant's label
+    resolves in 2021, which someone forecasting for the 2021 entrants already knows, while
+    the 2021 cohort's own outcomes (2022-2024) stay unseen.
 
-    This is a rule, not a tunable: it is deliberately not a free number in the config.
+    A larger embargo discards usable cohorts without removing any leakage; a smaller one
+    trains on outcomes drawn from the test period. This is a rule, not a tunable, and is
+    deliberately not a free number in the config.
     """
     horizon = int(outcome_horizon_years)
-    lag = int(feature_lag_years)
-    if horizon < 1 or lag < 0:
-        raise ValueError("outcome horizon must be at least 1 and feature lag non-negative")
-    return horizon - 1 + lag
+    if horizon < 1:
+        raise ValueError("outcome horizon must be at least 1")
+    return horizon - 1
 
 
 # Replicates for the pair-clustered bootstrap interval reported with every holdout AUC.
@@ -330,16 +330,24 @@ def temporal_validate_and_refit(
     panel: pd.DataFrame,
     outcome: str,
     embargo_years: int | None = None,
+    min_train_years: int = 2,
 ):
+    """Embargoed out-of-time validation, a pair-blocked holdout, and a final fit on all cohorts.
+
+    ``min_train_years`` is the fewest training cohorts an out-of-time test may rest on. The
+    persistence panel built from BACI 2012-2024 has four cohorts and supports one test on a
+    single training cohort, so the build passes 1 for it and labels the result as such.
+    """
     if panel.empty:
         raise ValueError(f"No observations for {outcome}")
     if embargo_years is None:
         embargo_years = required_embargo_years()
-    rolling = rolling_temporal_validation(panel, outcome, min_train_years=2, embargo_years=embargo_years)
+    rolling = rolling_temporal_validation(
+        panel, outcome, min_train_years=min_train_years, embargo_years=embargo_years)
     if not rolling:
         raise ValueError(
             "Insufficient cohort variation for embargoed rolling out-of-time validation; "
-            f"the panel needs at least {embargo_years + 3} usable cohort years"
+            f"the panel needs at least {embargo_years + min_train_years + 1} usable cohort years"
         )
     pair_blocked = pair_blocked_validation(panel, outcome)
     final = fit_all(panel, outcome)
@@ -369,7 +377,8 @@ def _fit_score_subset(train: pd.DataFrame, test: pd.DataFrame, outcome: str,
 
 def feature_ablation(panel: pd.DataFrame, outcome: str,
                      embargo_years: int | None = None,
-                     blocks: dict[str, list[str]] | None = None) -> dict:
+                     blocks: dict[str, list[str]] | None = None,
+                     min_train_years: int = 2) -> dict:
     """How much of the fit survives when each block of features is removed, or used alone.
 
     Uses the same embargoed temporal split as the headline validation, so the numbers are
@@ -381,11 +390,13 @@ def feature_ablation(panel: pd.DataFrame, outcome: str,
     if embargo_years is None:
         embargo_years = required_embargo_years()
     years = sorted(panel["year"].dropna().astype(int).unique())
-    if len(years) < embargo_years + 3:
+    if len(years) < embargo_years + min_train_years + 1:
         return {"status": "insufficient_cohorts"}
     test_year = years[-1]
     train = panel[panel["year"] <= test_year - 1 - embargo_years]
     test = panel[panel["year"] == test_year]
+    if train["year"].nunique() < min_train_years:
+        return {"status": "insufficient_cohorts"}
     if train.empty or test.empty or train[outcome].nunique() < 2 or test[outcome].nunique() < 2:
         return {"status": "insufficient_variation"}
 

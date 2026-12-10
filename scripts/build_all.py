@@ -24,10 +24,19 @@ def _cohort_limit(panel,rolling,horizon,embargo,years):
     return (
         f"Source years {min(years)}-{max(years)} with a five-year growth lookback and a "
         f"{horizon}-year outcome window yield {len(cohorts)} usable cohorts ({cohorts}). "
-        f"With a {embargo}-year embargo and at least two training cohorts this leaves "
-        f"{len(rolling)} out-of-time holdout(s). The holdout figures therefore rest on "
-        "very few test years: the bootstrap interval shows sampling error across "
-        "hs6 x destination pairs within the test year, not variation across years.")
+        f"With a {embargo}-year embargo this leaves {len(rolling)} out-of-time holdout(s); "
+        f"the latest trains on cohort(s) {rolling[-1].train_years} and tests on "
+        f"{rolling[-1].test_years}. The holdout figures therefore rest on very few test "
+        "years: the bootstrap interval shows sampling error across hs6 x destination "
+        "pairs within the test year, not variation across years.")
+
+
+def _holdout_label(rep):
+    """Say in words how many training cohorts the headline out-of-time figure rests on."""
+    n=len([y for y in str(rep.train_years).split(',') if y])
+    words={1:'one',2:'two',3:'three',4:'four',5:'five'}
+    return (f"out-of-time test on {words.get(n,str(n))} training cohort{'s' if n!=1 else ''} "
+            f"(train {rep.train_years}; test {rep.test_years})")
 
 
 def main():
@@ -38,15 +47,15 @@ def main():
     defl=cfg.get('deflation') or {}
     horizon=int(val.get('outcome_horizon_years',3))
     # The embargo is derived from the outcome horizon, never configured: every training
-    # label must have resolved by the test cohort's feature year. Entry features are
-    # observed in the cohort year; persistence features one year before it, which costs
-    # the persistence split one further year. See models.required_embargo_years.
+    # label must have resolved by the forecast date, which is the panel's cohort year
+    # (the feature year for entry, the entry year for persistence). Expressed in cohort
+    # years that is horizon - 1 for both models. See models.required_embargo_years.
     if 'embargo_years' in val:
         raise SystemExit(
             'config/build.yml sets validation.embargo_years, which is no longer a free '
             'parameter: it is derived from outcome_horizon_years. Remove the key.')
-    entry_embargo=required_embargo_years(horizon,feature_lag_years=0)
-    persistence_embargo=required_embargo_years(horizon,feature_lag_years=1)
+    entry_embargo=required_embargo_years(horizon)
+    persistence_embargo=required_embargo_years(horizon)
     persistence_min=int(val.get('persistence_min_years',2))
 
     raw=ROOT/'data'/'raw'/f"BACI_HS12_V{p['baci_version']}.zip"
@@ -101,6 +110,7 @@ def main():
             entry_panel,'entry_within_3y',embargo_years=entry_embargo)
         reports['entry_probability_3y']={
             'cohort_limit':_cohort_limit(entry_panel,rolling,horizon,entry_embargo,p['years']),
+            'latest_holdout_label':_holdout_label(latest_rep),
             'feature_timing':f'features observed at cohort year y; outcome is entry in y+1..y+{horizon}',
             'validation_design':(
                 f'rolling out-of-time with a {entry_embargo}-year embargo (outcome horizon minus '
@@ -124,7 +134,8 @@ def main():
 
     if len(survival_panel)>=max(100,thr['min_model_observations']//5) and survival_panel['active_after_3y'].nunique()==2:
         surv_model,latest_rep,rolling,pair_blocked=temporal_validate_and_refit(
-            survival_panel,'active_after_3y',embargo_years=persistence_embargo)
+            survival_panel,'active_after_3y',embargo_years=persistence_embargo,
+            min_train_years=1)
         # The selection diagnostic runs on the unselected frame: every market eligible to
         # enter at y, not only those that did.
         exclusion=val.get('selection_exclusion') or []
@@ -139,15 +150,20 @@ def main():
                               f'at least {persistence_min} of the {horizon} years y+1..y+{horizon} '
                               'at or above the entry threshold'),
             'cohort_limit':_cohort_limit(survival_panel,rolling,horizon,persistence_embargo,p['years']),
+            'latest_holdout_label':_holdout_label(latest_rep),
             'validation_design':(
-                f'rolling out-of-time with a {persistence_embargo}-year embargo on the entry year '
-                '(outcome horizon minus one, plus one because features are observed the year '
-                'before entry); bootstrap interval resampled by hs6 x destination pair; '
-                'pair-blocked holdout on hs6 x destination'),
+                f'out-of-time with a {persistence_embargo}-year embargo in entry-year cohorts '
+                '(outcome horizon minus one: the forecast date is the entry year, since a pair '
+                'cannot be known to be a fresh entrant before it enters), allowing a single '
+                'training cohort; bootstrap interval resampled by hs6 x destination pair; '
+                'pair-blocked holdout on hs6 x destination with its own bootstrap interval; '
+                'the final model, rho and the durable-entry score use all cohorts'),
+            'final_model_cohorts':sorted(int(y) for y in survival_panel['year'].dropna().unique()),
             'latest_holdout':latest_rep,
             'rolling_holdouts':rolling,
             'pair_blocked_holdout':pair_blocked,
-            'feature_ablation':feature_ablation(survival_panel,'active_after_3y',embargo_years=persistence_embargo),
+            'feature_ablation':feature_ablation(survival_panel,'active_after_3y',embargo_years=persistence_embargo,
+                                              min_train_years=1),
             'selection':report_dict(selection_report),
         }
         print('selection diagnostic:',selection_report.interpretation)

@@ -141,23 +141,24 @@ def _train_test_years(rep):
 
 
 def test_embargo_is_the_outcome_horizon_minus_one():
+    """One rule for both models, expressed in cohort years (the forecast date)."""
     for horizon in range(1, 7):
         assert required_embargo_years(horizon) == horizon - 1
-        # Features observed a year before the cohort year cost one further year.
-        assert required_embargo_years(horizon, feature_lag_years=1) == horizon
     assert required_embargo_years() == OUTCOME_HORIZON_YEARS - 1
+    with pytest.raises(ValueError):
+        required_embargo_years(0)
 
 
-def test_default_split_resolves_every_training_label_by_the_test_feature_year():
-    """The condition itself, checked on the cohorts the real archive yields."""
+def test_default_split_resolves_every_training_label_by_the_forecast_date():
+    """The condition itself, checked on the entry cohorts the real archive yields."""
     panel = _panel(ENTRY_COHORTS_202601)
     reports = rolling_temporal_validation(panel, "y")  # embargo derived, not passed
     assert len(reports) == 1, "2012-2024 supports exactly one embargoed entry holdout"
     train_years, test_years = _train_test_years(reports[0])
     assert train_years == [2017, 2018]
     assert test_years == [2021]
-    # Entry features are observed in the cohort year, so the test feature year is the
-    # test cohort year, and the last training label resolves at max(train) + horizon.
+    # The forecast date is the test cohort year, and the last training label resolves at
+    # max(train) + horizon.
     assert max(train_years) + OUTCOME_HORIZON_YEARS <= min(test_years)
 
 
@@ -191,18 +192,61 @@ def test_config_does_not_carry_a_free_embargo_number():
     assert int(validation["outcome_horizon_years"]) == OUTCOME_HORIZON_YEARS
 
 
-def test_persistence_cohorts_from_2012_2024_cannot_be_validated_out_of_time():
-    """States the data limit as a fact rather than leaving it to surface mid-build.
+def test_persistence_gets_one_out_of_time_test_on_one_training_cohort():
+    """Persistence cohorts are entry years, and the forecast date is the entry year.
 
-    The persistence panel is indexed by entry year with features a year earlier, so its
-    embargo is one year longer, and four cohorts leave no training cohort before the test
-    year. The validation must refuse rather than quietly report a leaking split.
+    A 2018 entrant's label resolves in 2021, which a forecaster at the 2021 entry date
+    already knows; the 2021 cohort's own outcomes (2022-2024) stay unseen. With the four
+    cohorts BACI 2012-2024 yields, that allows exactly one test: train 2018, test 2021.
     """
     panel = _panel(PERSISTENCE_COHORTS_202601)
-    embargo = required_embargo_years(feature_lag_years=1)
-    assert rolling_temporal_validation(panel, "y", embargo_years=embargo) == []
+    embargo = required_embargo_years()
+    reports = rolling_temporal_validation(panel, "y", min_train_years=1, embargo_years=embargo)
+    assert len(reports) == 1
+    train_years, test_years = _train_test_years(reports[0])
+    assert train_years == [2018]
+    assert test_years == [2021]
+    assert max(train_years) + OUTCOME_HORIZON_YEARS <= min(test_years)
+    assert reports[0].auc_ci_low is not None
+
+
+def test_persistence_refit_uses_all_cohorts_and_reports_pair_blocked_interval(monkeypatch):
+    import beod.models as models
+    seen = {}
+    real_fit_all = models.fit_all
+
+    def recording_fit_all(df, outcome):
+        seen["years"] = sorted(int(y) for y in df["year"].unique())
+        seen["rows"] = len(df)
+        return real_fit_all(df, outcome)
+
+    monkeypatch.setattr(models, "fit_all", recording_fit_all)
+    panel = _panel(PERSISTENCE_COHORTS_202601)
+    final, latest, rolling, pair_blocked = models.temporal_validate_and_refit(
+        panel, "y", embargo_years=required_embargo_years(), min_train_years=1)
+    assert latest.train_years == "2018" and latest.test_years == "2021"
+    assert pair_blocked is not None
+    assert pair_blocked.auc_ci_low is not None and pair_blocked.auc_ci_high is not None
+    # The final model used for scoring is fitted on every cohort, not only the training one.
+    assert seen["years"] == PERSISTENCE_COHORTS_202601
+    assert seen["rows"] == len(panel)
+
+
+def test_two_training_cohorts_remain_the_default_requirement():
+    """Allowing one training cohort is an explicit choice for persistence, not a default."""
+    panel = _panel(PERSISTENCE_COHORTS_202601)
+    assert rolling_temporal_validation(panel, "y") == []
     with pytest.raises(ValueError, match="Insufficient cohort variation"):
-        temporal_validate_and_refit(panel, "y", embargo_years=embargo)
+        temporal_validate_and_refit(panel, "y")
+
+
+def test_ablation_runs_on_one_training_cohort_when_allowed():
+    from beod.models import feature_ablation
+    panel = _panel(PERSISTENCE_COHORTS_202601)
+    assert feature_ablation(panel, "y")["status"] == "insufficient_cohorts"
+    out = feature_ablation(panel, "y", min_train_years=1)
+    assert out["status"] == "ok"
+    assert out["train_years"] == "2018" and out["test_year"] == 2021
 
 
 # --- Bootstrap interval for the holdout AUC, resampled by hs6 x destination pair ---------

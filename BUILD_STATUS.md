@@ -26,24 +26,31 @@ the record of what was changed to make the first build possible, and why.
 BACI 202601 covers 2012-2024. With a five-year growth lookback and a three-year outcome
 window, only five entry cohorts (2017-2021) and four persistence cohorts (2018-2021) can
 be formed. The rule for the validation split is that every training label must have
-resolved by the test cohort's feature year.
+resolved by the forecast date, which is the panel's cohort year: the feature year for
+entry, the entry year for persistence (a pair cannot be known to be a fresh entrant before
+it enters). In cohort years that is an embargo of horizon - 1 = 2 for both models.
 
 - **Entry model:** exactly one out-of-time holdout is possible. It trains on 2017-2018 and
   tests on 2021. One test year cannot show year-to-year variation, so the holdout AUC is
   reported with a bootstrap confidence interval resampled by `hs6 x destination` pair,
   which covers sampling error within that year only.
-- **Persistence model:** its features are observed the year before entry, so the same rule
-  costs one more year and no out-of-time holdout is possible on four cohorts. As the code
-  stands the build stops at this step with "Insufficient cohort variation". How to treat
-  the persistence model is an open decision for the owner, not something the build should
-  settle silently.
+- **Persistence model:** one out-of-time test is possible, on a single training cohort:
+  train on 2018 entrants, test on 2021 entrants. It is labelled "out-of-time test on one
+  training cohort" in the validation report and carries its bootstrap interval. The
+  pair-blocked holdout is reported alongside with its own interval. The final model used
+  for scoring, the selection correlation `rho` and the durable-entry score are fitted on
+  all four cohorts (2018-2021). The persistence QA gate is applied unchanged to the
+  one-cohort test; if it fails, it fails.
+- The feature ablation for persistence uses the same one-training-cohort split, so it stays
+  comparable with the headline persistence figure.
 
 ### Fixes and changes
 
 | Date | What | Why | Test |
 |---|---|---|---|
 | 2026-12-11 | Added `openpyxl` to `requirements.txt` and `pyproject.toml`; preflight now checks `openpyxl` and `scipy`. | Missing dependency: one test failed on a clean install and the v0.3 stage would have failed writing the firm workbook. | `tests/test_enrichment_and_value_capture.py::test_workbook_is_generated_with_every_sheet` (already existed; it was the failing test). |
-| 2026-12-11 | Validation embargo is now derived from `outcome_horizon_years` (`required_embargo_years` in `src/beod/models.py`) instead of the free config value `embargo_years: 3`. Entry: horizon - 1 = 2. Persistence: one more, because its features precede the entry year. The build refuses a config that still sets `embargo_years`. | Owner's decision. The previous value was one year stricter than the no-leakage condition requires, and with five cohorts it made the validation impossible: the build would have stopped with "Insufficient cohort variation". | Seven tests in `tests/test_model_integrity.py`, including the rule, the real cohort shape, and a check that one year less leaks. |
+| 2026-12-11 | Validation embargo is now derived from `outcome_horizon_years` (`required_embargo_years` in `src/beod/models.py`) instead of the free config value `embargo_years: 3`. Embargo = horizon - 1 = 2 for both models, counted in cohort years (feature year for entry, entry year for persistence). The build refuses a config that still sets `embargo_years`. | Owner's decision. The previous value was one year stricter than the no-leakage condition requires, and with five cohorts it made the validation impossible: the build would have stopped with "Insufficient cohort variation". | Tests in `tests/test_model_integrity.py`: the rule, the real entry cohort shape, a check that one year less leaks, and that the config carries no free embargo. |
+| 2026-12-11 | Persistence validation allows a single training cohort (train 2018, test 2021), labelled as such; the final persistence model is fitted on all four cohorts; the ablation for persistence uses the same split. Two training cohorts remain the default everywhere else. | Owner's decision, after correcting the rule: the forecast date for persistence is the entry year, so the earlier extra year of embargo was not needed, and four cohorts allow exactly one test. | Four tests in `tests/test_model_integrity.py`: the single-cohort split, that the final fit sees all four cohorts and the pair-blocked interval is reported, that two cohorts remain the default, and the ablation. |
 | 2026-12-11 | Every holdout AUC now carries a pair-clustered bootstrap interval (`auc_ci_low`, `auc_ci_high`); the validation report gains a `cohort_limit` statement built from the panel. | Owner's decision: with one test year, the interval is the only statement of the holdout's sampling error. | Three tests in `tests/test_model_integrity.py`. |
 | 2026-12-11 | `.gitignore` now ignores everything under `data/private/` except its README. | The old rule covered only `data/private/*.parquet`, so `data/private/firm_matches/` and `data/private/tariffs/` would have been committed to a public repository. | Not a code path; checked with `git check-ignore`. |
 | 2026-12-11 | Removed `data/private/tariffs/` as shipped in the v0.2.3 archive (never committed). | It held test-fixture tariff rates labelled as observed official data. | — |

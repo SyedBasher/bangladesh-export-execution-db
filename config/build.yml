@@ -35,11 +35,11 @@ product_space:
 
 validation:
   # Cohort labels resolve this many years out. The validation embargo is not set here:
-  # it is derived from this horizon (horizon - 1 for the entry panel, one more for the
-  # persistence panel, whose features are observed the year before entry), so that every
-  # training label has resolved by the test cohort's feature year. A larger embargo would
-  # discard usable cohorts without removing leakage; a smaller one would leak. See
-  # required_embargo_years in src/beod/models.py.
+  # it is derived from this horizon as horizon - 1, counted in cohort years, so that every
+  # training label has resolved by the forecast date. The forecast date is the panel's
+  # cohort year: the feature year for entry, the entry year for persistence. A larger
+  # embargo would discard usable cohorts without removing leakage; a smaller one would
+  # leak. See required_embargo_years in src/beod/models.py.
   outcome_horizon_years: 3
   # Persistence counts as at least this many of the horizon years at or above the entry
   # threshold, rather than the endpoint year alone, which makes it symmetric with entry.
