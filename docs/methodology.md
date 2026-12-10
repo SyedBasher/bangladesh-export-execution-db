@@ -24,6 +24,30 @@ The historical backbone is CEPII BACI 202601, HS2012, 2012–2024. BACI reconcil
 
 For each year the pipeline derives compact tables for Bangladesh product-destination flows, destination-product market size and supplier structure, Bangladesh product totals/destination breadth, and Bangladesh destination totals. The latest year also retains the global country-product matrix needed for RCA and complexity calculations.
 
+### Levels: BEOED's export totals are mirror-based, not official
+
+Bangladesh's total exports as they appear in BACI exceed the official series in every year, and the gap has widened. The comparison below sets BACI (the sum of Bangladesh's exports to all destinations in the build) against the World Bank's merchandise exports series (WDI indicator `TX.VAL.MRCH.CD.WT`, last updated 11 November 2026).
+
+| Year | BACI (USD bn) | World Bank WDI (USD bn) | BACI minus WDI (USD bn) | BACI / WDI |
+|---|---|---|---|---|
+| 2012 | 28.15 | 25.13 | 3.03 | 1.12 |
+| 2013 | 31.84 | 29.11 | 2.73 | 1.09 |
+| 2014 | 33.55 | 30.41 | 3.15 | 1.10 |
+| 2015 | 36.61 | 32.38 | 4.23 | 1.13 |
+| 2016 | 38.99 | 34.89 | 4.09 | 1.12 |
+| 2017 | 42.31 | 35.85 | 6.46 | 1.18 |
+| 2018 | 46.14 | 39.25 | 6.89 | 1.18 |
+| 2019 | 47.12 | 39.34 | 7.78 | 1.20 |
+| 2020 | 41.49 | 33.61 | 7.88 | 1.23 |
+| 2021 | 52.91 | 44.22 | 8.69 | 1.20 |
+| 2022 | 65.87 | 51.41 | 14.46 | 1.28 |
+| 2023 | 57.69 | 44.24 | 13.46 | 1.30 |
+| 2024 | 58.81 | 47.25 | 11.56 | 1.25 |
+
+BEOED's levels should therefore not be quoted as Bangladesh's official export totals. The intended use is shares, rankings and comparisons within the database. The cause of the gap has not been established. Possible causes, none of them tested here, include: BACI's reliance on importer-reported (mirror) values; its adjustment of importer CIF values towards FOB; and revisions to Bangladesh's own export statistics, which Bangladesh Bank revised downward in 2024.
+
+Two structural checks agree with published sources. Garments (HS 61 and 62) were 86.1 per cent of Bangladesh's exports in BACI in 2023, consistent with ADB Brief 293's figure of above 85 per cent. The leading destinations are the same countries as in the Export Promotion Bureau's FY2023-24 country table (Annual Report 2023-24, section 5.2), but their relative sizes differ: Germany and Poland are much larger in BACI (2023: USD 8.41bn and 3.30bn) than in EPB's FY2023-24 figures (USD 4.85bn and 1.67bn), while the United States is closer (8.58bn against 7.60bn). The periods differ (calendar against fiscal year), which does not account for gaps of this size.
+
 ## 3. Public market and trade-history variables
 
 ### Bangladesh market share
@@ -144,6 +168,8 @@ Set `deflation.enabled: false` in `config/build.yml` to return to nominal thresh
 
 For cohort year `y`, eligible observations are destination-product markets above the minimum market-size threshold in which Bangladesh remains below the configured entry threshold. Features are observed at `y`. The outcome is whether Bangladesh crosses the threshold in any of `y+1...y+3`.
 
+Entry here means crossing the threshold, and that covers two different events: a relationship already exporting below the threshold that scales up past it, and one that starts from nothing. In the 2021 out-of-time test cohort, pairs already exporting something were 7.6 per cent of rows but accounted for 73.6 per cent of entries (entry rate 12.8 per cent); pairs with zero exports were 92.4 per cent of rows and 26.4 per cent of entries (entry rate 0.38 per cent). Within each group the model ranks less well than overall: holdout AUC 0.80 (95% interval 0.79-0.81) among pairs already exporting and 0.84 (0.82-0.85) among pairs starting from zero, against 0.92 overall, because part of the overall figure comes from telling the two groups apart. The validation report carries this split for every build under `holdout_by_prior_exports`. No feature is the pair's own exports; two Bangladesh totals (product and destination) include them, and removing the pair's own exports from those totals moves the holdout AUC only from 0.923 to 0.917.
+
 The private model uses market size, reliably measured five-year market growth, supplier HHI, top-supplier share, destination familiarity, product experience, and absolute Bangladesh product/destination trade-scale variables. Growth enters through `market_cagr_5y_model`, which is blank wherever the five-year base is missing or below the configured minimum and is imputed at the training median. The published `market_cagr_5y` reports raw growth for description and is deliberately a different column: scoring the model on the raw series would feed it values from outside the support it was fitted on, since those rows were blank during estimation. The baseline classifier is regularised logistic regression with imputation, standardisation, class weighting and probability calibration.
 
 ## 7. Persistence model, selection, and the durable-entry score
@@ -171,7 +197,11 @@ E[u2 | u1 > -x'b, x] = 0,   which holds when rho = 0.
 
 There is no reason to assume that. Whatever unobserved capability, buyer relationship or working capital carries a product-market over the entry threshold plausibly also keeps it there, which implies `rho > 0` and a persistence equation biased upward exactly where selection bites hardest. From v0.1.5 the build estimates `rho` rather than assuming it away: a maximum-likelihood bivariate probit with a likelihood-ratio test of `rho = 0`, alongside a two-step inverse-Mills diagnostic whose z-statistic is indicative only because it does not correct for the generated regressor. Both appear under `selection` in `models/validation_report.json`.
 
-On identification. When both equations carry the same regressors, `rho` is identified only through the normality assumption and the nonlinearity of the normal CDF. On simulated panels with a true `rho` of zero and no exclusion restriction this estimator returns about 0.10; adding one variable to the entry equation that is absent from the persistence equation brings that to about 0.02 and improves recovery at non-zero `rho` as well. Without an exclusion restriction the report labels `rho` as weakly identified, and its magnitude should not be read as a point estimate. `validation.selection_exclusion` records which variables, if any, were excluded, and the report states plainly which case applies.
+On identification. When both equations carry the same regressors, `rho` is identified only through the normality assumption and the nonlinearity of the normal CDF, and in practice it is unreliable. A simulation with the build's own estimator (eight seeds, 200,000 rows, entry rate about 6 per cent) shows how unreliable. With a true `rho` of 0.5 and no exclusion restriction, the estimates ranged from -0.33 to 0.80 (standard deviation 0.37) and the likelihood-ratio test detected selection in only one run of eight. With one variable that shifts entry but not persistence, the same estimator returned 0.47 to 0.54 (mean 0.51, standard deviation 0.02) and detected it in every run. With a true `rho` of zero and the exclusion in place, the test rejected in two runs of eight, more often than its nominal 5 per cent, though eight runs are too few to establish that rate.
+
+The exclusion restriction. The persistence equation of the selection model excludes the destination-gravity block, `log_destination_exports_usd` and `destination_familiarity`, which remain in the entry equation. The argument is that existing trade with a destination lowers the sunk costs of breaking into it (logistics, buyer search, information about the market), and that sunk costs govern the decision to enter but not the decision to continue once they have been paid (Roberts, M. J. and Tybout, J. R., 1997, "The decision to export in Colombia: an empirical model of entry with sunk costs", *American Economic Review* 87(4), 545-564). The data are consistent with this: in the feature ablation, destination gravity alone carries some signal for entry (holdout AUC 0.59) and none for persistence (0.50). The risk should be stated plainly. Buyer networks built through existing trade may also help sustain a new relationship, and if destination gravity affects persistence directly, the exclusion is invalid and `rho` is biased. The exclusion applies only to the selection model; the persistence model that produces the published ranking keeps all nine features.
+
+The result depends on the exclusion. With destination gravity excluded, `rho` is -0.54 and the likelihood-ratio test rejects `rho = 0` decisively (LR = 48.7). Without the exclusion, the same frame gives `rho` = 0.85 with LR = 2.4 (p = 0.12), which the simulation above shows is not informative. A negative `rho` means that the unobserved factors that make entry more likely make persistence less likely. One possible reading, not tested here, is that some entries ride on transient opportunities, such as a one-off order, that do not last. The two-step estimator points the same way (inverse Mills coefficient -0.65, indicative z = -6.9). Both estimates appear in `models/validation_report.json`, under `selection` and `selection_without_exclusion`. The durable-entry score still uses the uncorrected persistence model; whether to switch it to the selection-corrected coefficients is an open decision.
 
 On estimation and inference. The model is fitted by maximum likelihood on the full selection frame: every market eligible to enter, entrants and non-entrants alike. Entry is rare, so subsampling non-entrants is tempting, but doing so without weights is choice-based sampling: it fits the selection equation to an inflated entry rate and can by itself move `rho`. The report therefore also shows the same model on a subsample with inverse-probability weights, and the superseded unweighted design, so the effect of the sampling choice is visible. The headline inference is the likelihood-ratio test of `rho = 0`. The curvature-based Wald standard error is reported only for transparency: it holds the other parameters fixed and is not credible when `rho` is identified by functional form near the boundary. The likelihood-ratio test treats rows as independent although the same `hs6 x destination` pair recurs across cohorts, so its p-value is likely to overstate significance.
 
@@ -179,7 +209,7 @@ On estimation and inference. The model is fitted by maximum likelihood on the fu
 
 This multiplication is retained only as a **composite ranking diagnostic**. It is not described as one fixed-horizon calibrated probability because the entry itself may occur at different points within the three-year entry window.
 
-**Persistence is presented as a ranking, not a probability.** In anything public-facing the persistence model's output is described by its ordering of markets, not by its level. The share of fresh entrants that persisted was 35 per cent in the 2018 cohort and 49 per cent in the 2021 cohort, so the level the model learns from earlier cohorts does not carry over to later ones: on the 2021 out-of-time test its calibration intercept was 0.64, a material underprediction. The ordering held up better (holdout AUC 0.70). The intercept is deliberately not recalibrated on the test cohort, because that would use the outcomes the test exists to keep unseen.
+**Persistence is presented as a ranking, not a probability.** Public materials report only its ranking metrics, AUC and top-5% lift, each with its pair-bootstrap interval: on the 2021 out-of-time test (one training cohort, 2018), AUC 0.70 (95% interval 0.67-0.73) and lift 1.24 (0.96-1.49); on the pair-blocked holdout, AUC 0.69 (0.66-0.72) and lift 1.48 (1.12-1.79). The out-of-time lift interval includes 1, so the top 5 per cent of the persistence ranking is not reliably better than a random draw of entrants on that test. The share of fresh entrants that persisted rose from 35 per cent in the 2018 cohort to 49 per cent in the 2021 cohort, so the level the model learns from earlier cohorts does not carry over: its calibration intercept on the 2021 test was 0.64, a material underprediction. The intercept is deliberately not recalibrated on the test cohort, because that would use the outcomes the test exists to keep unseen.
 
 ## 8. Validation
 

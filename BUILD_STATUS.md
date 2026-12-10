@@ -1,5 +1,84 @@
 # Build status
 
+## Handoff — read this first (2026-12-11)
+
+**Where things stand.** Phases 1-3 of the first production build are done, on local branch
+`apply-v0.2.3` (nothing pushed). The full build on BACI 202601 runs and passes QA; the
+current output is from `logs/build_20261210T233712Z.log`. 142 tests pass. Data outputs in
+`data/public/`, `data/private/` and `models/` are local and not committed. Phase 3
+diagnostics and their outputs are in `logs/phase3/` (local, not committed).
+
+**Phase 4 starts here: the tariff layer pilot.** Nothing in Phase 4 has been run. Before
+running anything, re-read the tariff findings from the Phase 1 review (below, "Tariff
+engine: known defects"), because several of them bear directly on the pilot's output.
+Then:
+
+1. `.venv\Scripts\python.exe scripts/fetch_tariffs.py --dry-run`, then without
+   `--dry-run`, for the seven pilot products in `config/tariffs.yml`.
+2. Tell the owner exactly which TARIC extract to download and where to save it
+   (`data/external/tariffs/`), then run `scripts/normalise_tariff_extract.py` and the
+   reconciliation gate (`scripts/build_tariffs_pilot.py --reconcile ...`).
+3. If the extract cannot be obtained, leave the layer marked pilot and unreconciled.
+   Never present unreconciled rates as observed; never fall back from a missing
+   preferential rate to MFN.
+
+**Tariff engine: known defects found in the Phase 1 review (not yet fixed).**
+- Compound duties pass as ad valorem (`src/beod/tariffs/duty.py`): `12.8 % + 176.8 EUR DTN`
+  parses as 12.8, breaking the "specific duties are refused" rule.
+- With no eligibility file, a preferential rate keeps its value with status
+  `scheme_eligibility_unverified` instead of being blanked (`indicators.py`); with a file
+  that has no match the reason is lost.
+- Nothing changes a rate's status after reconciliation, so unreconciled rates stay
+  `observed`; outputs are written before the gate runs (`build_tariffs_pilot.py`).
+- `--live` queries only partner 000, so the gate compares zero rows; `--live` also ignores
+  the fetch cache.
+- On Windows the archived file's SHA-256 does not match the recorded one (text re-encoded,
+  newlines converted) (`fetch.py`).
+- `concordance_note` embeds a pandas Series repr; sector competitor sets are ignored.
+- The synthetic fixture outputs shipped in the v0.2.3 zip were deleted; they carried
+  fixture rates labelled `observed`.
+
+**Proposals awaiting the owner's decision (not applied).**
+1. *Near-zero exporters in the percentiles.* 42% of products have zero Bangladesh exports,
+   so any positive amount ranks high: cars (HS 870390, USD 0.29m exported) sit at the 85th
+   percentile of product scale. Options, measured on the current snapshot
+   (`logs/phase3/proposal_percentiles_import_dominance.out`):
+   (A) zero exporters get 0 and positives are ranked among exporters only: cars 0.74;
+   116,526 rows move more than 10 points on `trade_familiarity_index`.
+   (B) value-weighted percentile (share of Bangladesh's export value in products no larger):
+   cars 0.001; 171,029 rows move.
+   (C) products below the USD 100k active-product floor get 0: cars 0.24; 158,577 rows move.
+   No screening class changes under any option (classes do not use these percentiles), but
+   `product_experience` is an entry and persistence model feature, so any option needs a
+   refit and revalidation.
+2. *Import dominance below USD 1m of exports.* HS 870390 imports are 786 times exports, but
+   the flag requires exports of at least USD 1m. Dropping that floor (flag any positive
+   exporter with imports of at least USD 5m and at least five times exports) raises flagged
+   rows from 5,717 to 51,784 (products 70 to 808). Zero rows change screening class and
+   zero lose `complexity_upgrade_flag` (the newly flagged adjacent rows all have PCI below
+   the median). The change would be informational in this release.
+3. *Ordering of public ranked displays.* `beoed_public_sample.csv` is ranked on market
+   attractiveness alone: 3,786 of its 5,000 rows are `exploratory` and 77% have zero
+   Bangladesh exports to the destination. Proposal: no global ranked list; rank within
+   screening class only; keep `exploratory` and `excluded_regulated_product` out of ranked
+   lists (43,422 of 171,260 rows remain eligible); either drop `beoed_public_sample.csv` or
+   restrict it to non-exploratory rows ranked within class. The balanced v0.2 sample already
+   works this way and could become the single public sample. Optionally also keep
+   `latent_endowment_recycling_or_other_requires_validation` out of ranked lists.
+4. *Durable-entry score and the selection correction.* With the destination-gravity
+   exclusion, rho = -0.54 (LR = 48.7). The durable-entry score still uses the uncorrected
+   persistence model. Whether to switch it to the selection-corrected coefficients is open.
+5. *Next round, not this one:* extended gravity (Morales, Sheu and Zahler 2019, "Extended
+   gravity", Review of Economic Studies 86(6)) as a better-founded exclusion restriction.
+6. *Phase 5 leftovers already known:* `release_manifest.json` records sizes but no hashes
+   and says schema `v0.1.3`; the site still links to a non-existent
+   `BEOED_Companion_Guide_v0.2.2.pdf`; the v0.2.3 version label says v0.2.2 throughout;
+   the v0.4 stage reports `FAILED` when it is merely skipped for lack of priors;
+   `.github/workflows/full_build.yml` publishing proposal.
+
+---
+
+
 Schema target: **v0.1.5 QA build**.
 
 The production pipeline is operational and v0.1.2 passed formal QA. v0.1.3 added economic-content safeguards identified during audit of the real screening samples: five-year capability persistence, product imports and import-dominance diagnostics, coarse production archetypes, and stricter semantics for established/emerging market-gap screens.
@@ -93,3 +172,27 @@ intercept of 0.64.
 Remaining reproducibility limit: DuckDB sums in parallel, so aggregates can differ between
 runs in the last floating-point bits (at most 4e-11 relative in the panels). This did not
 change any reported figure once the panels were sorted.
+
+## Phase 3, second round — owner's decisions applied (2026-12-11)
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | Selection model: destination-gravity block excluded from the persistence equation, kept in the entry equation; the report also carries the same model without the exclusion. | Owner's decision (exclusion restriction). Without one, rho is identified by functional form only; simulation: true rho 0.5 estimated anywhere from -0.33 to 0.80 (`logs/phase3/sim_identification.out`). | `test_config_excludes_destination_gravity_from_the_persistence_equation`. |
+| 2026-12-11 | Entry validation reports `holdout_by_prior_exports`: counts, entry rates and AUC with interval for pairs already exporting below the threshold and pairs starting from zero. | Owner's decision; no model change. | `test_holdout_by_group_reports_counts_rates_and_auc_per_group`. |
+| 2026-12-11 | Pair-bootstrap interval for the top-5% lift, alongside the AUC interval. | Owner's decision: public materials report ranking metrics with intervals. | `test_holdout_reports_a_lift_interval_from_the_same_resamples`. |
+| 2026-12-11 | Docs: entry defined as crossing the threshold; exclusion restriction with its justification, risk, both rho estimates and the simulation; persistence as ranking metrics only; BACI levels against WDI, with the garment-share and destination checks. | Owner's decisions. | — |
+
+Run: `logs/build_20261210T233712Z.log`. All required stages passed; QA passed with one
+warning (persistence calibration intercept 0.64). Key figures:
+
+- Entry, out-of-time (train 2017-18, test 2021): AUC 0.923 [0.917, 0.930], top-5% lift
+  13.51 [13.11, 13.87]. Pair-blocked: AUC 0.907 [0.898, 0.916], lift 12.25 [11.69, 12.81].
+- Entry split, 2021 test cohort: already exporting below threshold 7.6% of rows, 73.6% of
+  entries, AUC 0.802 [0.790, 0.814]; starting from zero 92.4% of rows, 26.4% of entries,
+  AUC 0.837 [0.820, 0.854].
+- Persistence, out-of-time on one training cohort (train 2018, test 2021): AUC 0.702
+  [0.671, 0.733], lift 1.24 [0.96, 1.49]. The lift interval includes 1. Pair-blocked:
+  AUC 0.690 [0.657, 0.724], lift 1.48 [1.12, 1.79].
+- Selection, full frame: with the exclusion rho = -0.54, LR = 48.7, p < 0.001 (the LR
+  p-value treats repeated pairs as independent). Without it rho = 0.85, LR = 2.4, p = 0.12.
+- Public/private boundary: re-checked on all 18 public files; no private columns.

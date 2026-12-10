@@ -26,6 +26,28 @@ The canonical variable registry is `config/variables.yml`. Every field is tagged
 
 `market_attractiveness` ranks destination-product market conditions; it does not by itself measure whether Bangladesh can execute. `trade_familiarity_index` is closer to existing trade experience but remains descriptive. Use v0.2 capability fields and, for commissioned/internal work, the validated entry/persistence and firm/constraint layers.
 
+### Levels are mirror-based: do not quote them as official totals
+
+All trade values come from CEPII BACI, which reconciles exporter and importer reports and leans on importer (mirror) records. Bangladesh's total exports in BACI exceed the World Bank's official merchandise exports series by 9 to 30 per cent, and the gap has widened over time:
+
+| Year | BACI (USD bn) | World Bank WDI (USD bn) | BACI minus WDI (USD bn) | BACI / WDI |
+|---|---|---|---|---|
+| 2012 | 28.15 | 25.13 | 3.03 | 1.12 |
+| 2013 | 31.84 | 29.11 | 2.73 | 1.09 |
+| 2014 | 33.55 | 30.41 | 3.15 | 1.10 |
+| 2015 | 36.61 | 32.38 | 4.23 | 1.13 |
+| 2016 | 38.99 | 34.89 | 4.09 | 1.12 |
+| 2017 | 42.31 | 35.85 | 6.46 | 1.18 |
+| 2018 | 46.14 | 39.25 | 6.89 | 1.18 |
+| 2019 | 47.12 | 39.34 | 7.78 | 1.20 |
+| 2020 | 41.49 | 33.61 | 7.88 | 1.23 |
+| 2021 | 52.91 | 44.22 | 8.69 | 1.20 |
+| 2022 | 65.87 | 51.41 | 14.46 | 1.28 |
+| 2023 | 57.69 | 44.24 | 13.46 | 1.30 |
+| 2024 | 58.81 | 47.25 | 11.56 | 1.25 |
+
+Use BEOED for shares, rankings and comparisons, not as a source for Bangladesh's official export totals. The cause of the gap has not been established; possible causes are listed in the methodology. Garment share and the set of leading destinations agree with ADB and EPB figures, but Germany and Poland are much larger in BACI than in EPB's data. Details: [methodology, section 2](methodology.html).
+
 ### Destination codes: Taiwan and code 490
 
 BACI follows UN Comtrade and reports Taiwan under country code 490, named "Other Asia, nes", with the non-standard ISO code `S19`. The build keeps the BACI code and name and sets `iso3` to `TWN` for it. This was checked against published figures: from 2013 to 2021, code 490's total imports in BACI track the WTO's Chinese Taipei import series (World Trade Statistical Review 2022, Table A59) within 3 to 6 per cent, and its leading export is integrated circuits (HS 8542).
