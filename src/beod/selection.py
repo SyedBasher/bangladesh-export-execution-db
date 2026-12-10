@@ -395,7 +395,9 @@ def estimate_selection(panel: pd.DataFrame, select_features: list[str],
     if exclusion:
         strength = "identified by exclusion restriction"
         ident = (f"Exclusion restriction in place: {exclusion} enter the entry equation "
-                 "and are excluded from the persistence equation.")
+                 "and are excluded from the persistence equation. The estimate is only as "
+                 "good as that restriction: if these variables also affect persistence "
+                 "directly, rho is biased.")
     else:
         strength = "weak: no exclusion restriction, identified by functional form alone"
         ident = ("No exclusion restriction: both equations use the same regressors, so rho "

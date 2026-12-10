@@ -354,6 +354,57 @@ def temporal_validate_and_refit(
     return final, rolling[-1], rolling, pair_blocked
 
 
+def holdout_by_group(
+    panel: pd.DataFrame,
+    outcome: str,
+    group: pd.Series,
+    embargo_years: int | None = None,
+    min_train_years: int = 2,
+    n_boot: int = AUC_BOOTSTRAP_REPS,
+) -> dict:
+    """The latest embargoed holdout, refitted, with metrics reported separately by group.
+
+    Used for the entry model to separate the two ways a pair crosses the threshold: a
+    relationship already exporting below it that scales up, and one that starts from zero.
+    The model is the same; only the reporting is split, so a high overall AUC cannot hide
+    that it comes from telling the groups apart rather than ranking within them.
+    """
+    if embargo_years is None:
+        embargo_years = required_embargo_years()
+    years = sorted(panel["year"].dropna().astype(int).unique())
+    if not years:
+        return {"status": "empty_panel"}
+    test_year = years[-1]
+    train_mask = panel["year"] <= test_year - 1 - embargo_years
+    test_mask = panel["year"] == test_year
+    train, test = panel.loc[train_mask], panel.loc[test_mask]
+    if (train["year"].nunique() < min_train_years or train[outcome].nunique() < 2
+            or test[outcome].nunique() < 2):
+        return {"status": "insufficient_cohorts"}
+    _, p, _ = fit_out_of_time(train, test, outcome)
+    y = test[outcome].astype(int).to_numpy()
+    g = group.loc[test.index].astype(str).to_numpy()
+    pairs = test[PAIR_KEYS].astype(str).agg("|".join, axis=1).to_numpy()
+    total_events = int(y.sum())
+    out = {"status": "ok", "test_year": int(test_year),
+           "train_years": ",".join(map(str, sorted(train["year"].unique()))), "groups": {}}
+    for name in sorted(set(g)):
+        m = g == name
+        yy, pp = y[m], p[m]
+        auc = float(roc_auc_score(yy, pp)) if len(np.unique(yy)) > 1 else None
+        entry = {
+            "rows": int(m.sum()),
+            "share_of_rows": float(m.mean()),
+            "events": int(yy.sum()),
+            "share_of_events": float(yy.sum() / total_events) if total_events else None,
+            "event_rate": float(yy.mean()) if m.any() else None,
+            "auc": auc,
+        }
+        entry.update(pair_bootstrap_auc_ci(yy, pp, pairs[m], n_boot=n_boot))
+        out["groups"][name] = entry
+    return out
+
+
 def _fit_score_subset(train: pd.DataFrame, test: pd.DataFrame, outcome: str,
                       features: list[str]) -> float | None:
     """Fit the standard pipeline on a feature subset and return test AUC."""

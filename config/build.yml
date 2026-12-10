@@ -44,11 +44,14 @@ validation:
   # Persistence counts as at least this many of the horizon years at or above the entry
   # threshold, rather than the endpoint year alone, which makes it symmetric with entry.
   persistence_min_years: 2
-  # Variables entering the entry equation but excluded from the persistence equation.
-  # Without at least one, rho in the selection model is identified off functional form
-  # alone and is biased upward by roughly 0.1 in simulation. Leave empty only if no
-  # defensible exclusion exists, and read a small rho as uninformative when it is.
-  selection_exclusion: []
+  # Variables entering the entry equation but excluded from the persistence equation of
+  # the selection model. Without at least one, rho is identified off functional form alone
+  # and is unreliable. Owner's decision (2026-12-11): the destination-gravity block.
+  # Existing trade with a destination lowers the sunk costs of breaking in (logistics,
+  # buyer search, information), which govern entry but not continuation once paid
+  # (Roberts and Tybout 1997). Risk: buyer networks may also sustain relationships, which
+  # would violate the exclusion and bias rho. See docs/methodology.md.
+  selection_exclusion: [log_destination_exports_usd, destination_familiarity]
   selection_max_rows: 200000
   # Thresholds the release QA gate enforces. Re-calibrate these against the first
   # embargoed, pair-blocked run rather than carrying the pre-embargo numbers forward.

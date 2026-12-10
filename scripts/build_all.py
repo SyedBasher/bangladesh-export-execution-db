@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
+import numpy as np
 import pandas as pd
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
@@ -13,7 +14,7 @@ from beod.export_formats import export_public, build_duckdb
 from beod.training import make_transition_panel, make_selection_panel
 from beod.models import (
     FEATURES, temporal_validate_and_refit, score_model, save_model, save_reports,
-    feature_ablation, required_embargo_years,
+    feature_ablation, required_embargo_years, holdout_by_group,
 )
 from beod.selection import estimate_selection, report_dict
 
@@ -125,6 +126,14 @@ def main():
             'rolling_holdouts':rolling,
             'pair_blocked_holdout':pair_blocked,
             'feature_ablation':feature_ablation(entry_panel,'entry_within_3y',embargo_years=entry_embargo),
+            # Entry means crossing the threshold, which covers two different events: a
+            # relationship already exporting below the threshold that scales up, and one
+            # that starts from zero. The split is reported for the latest holdout.
+            'holdout_by_prior_exports':holdout_by_group(
+                entry_panel,'entry_within_3y',
+                pd.Series(np.where(entry_panel['bd_now']>0,'positive_below_threshold','zero_exports'),
+                          index=entry_panel.index),
+                embargo_years=entry_embargo),
         }
         save_model(entry_model,model_dir/'entry_probability_3y.pkl')
         snap['entry_probability_3y']=score_model(entry_model,snap)
@@ -145,6 +154,11 @@ def main():
             outcome_features=[f for f in FEATURES if f not in exclusion],
             max_ml_rows=int(val.get('selection_max_rows',200_000)),
         )
+        # The same model without the exclusion restriction, on the full frame, so the
+        # report shows how much rho depends on it.
+        selection_no_exclusion=(estimate_selection(
+            selection_panel, select_features=list(FEATURES), outcome_features=list(FEATURES),
+            max_ml_rows=None) if exclusion else None)
         reports['persistence_probability_3y']={
             'feature_timing':('features observed at y-1, before the new entry at y; outcome is '
                               f'at least {persistence_min} of the {horizon} years y+1..y+{horizon} '
@@ -165,6 +179,8 @@ def main():
             'feature_ablation':feature_ablation(survival_panel,'active_after_3y',embargo_years=persistence_embargo,
                                               min_train_years=1),
             'selection':report_dict(selection_report),
+            'selection_without_exclusion':(report_dict(selection_no_exclusion)
+                                           if selection_no_exclusion is not None else None),
         }
         print('selection diagnostic:',selection_report.interpretation)
         save_model(surv_model,model_dir/'persistence_probability_3y.pkl')

@@ -284,3 +284,28 @@ def test_bootstrap_resamples_pairs_not_rows():
 def test_bootstrap_declines_when_the_auc_is_undefined():
     out = pair_bootstrap_auc_ci(np.ones(20, dtype=int), np.linspace(0, 1, 20), np.arange(20))
     assert out["auc_ci_low"] is None and out["auc_ci_high"] is None
+
+
+def test_holdout_by_group_reports_counts_rates_and_auc_per_group():
+    from beod.models import holdout_by_group
+    panel = _panel(ENTRY_COHORTS_202601)
+    group = pd.Series(np.where(panel["log_market_usd"] > 0, "positive_below_threshold", "zero_exports"),
+                      index=panel.index)
+    out = holdout_by_group(panel, "y", group, n_boot=200)
+    assert out["status"] == "ok" and out["test_year"] == 2021 and out["train_years"] == "2017,2018"
+    g = out["groups"]
+    assert set(g) == {"positive_below_threshold", "zero_exports"}
+    test = panel[panel["year"] == 2021]
+    assert sum(v["rows"] for v in g.values()) == len(test)
+    assert sum(v["events"] for v in g.values()) == int(test["y"].sum())
+    assert sum(v["share_of_events"] for v in g.values()) == pytest.approx(1.0)
+    for v in g.values():
+        if v["auc"] is not None:
+            assert v["auc_ci_low"] <= v["auc"] <= v["auc_ci_high"]
+
+
+def test_config_excludes_destination_gravity_from_the_persistence_equation():
+    from beod.config import load_config
+    from beod.models import FEATURE_BLOCKS
+    cfg = load_config(Path(__file__).resolve().parents[1] / "config" / "build.yml")
+    assert sorted(cfg["validation"]["selection_exclusion"]) == sorted(FEATURE_BLOCKS["destination_gravity"])
