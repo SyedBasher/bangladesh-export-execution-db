@@ -38,6 +38,23 @@ def _add_model_features(df: pd.DataFrame, *, prod_usd: str, prod_dest: str, dest
     return out
 
 
+PANEL_KEYS = ["year", "hs6", "destination_code"]
+
+
+def _ordered(frames: list[pd.DataFrame]) -> pd.DataFrame:
+    """Concatenate cohort frames in a fixed row order.
+
+    DuckDB returns query results in no guaranteed order, and the order changes between
+    runs. The calibrated models assign cross-validation folds by row position and the
+    bootstrap draws by group order, so an unordered panel gave slightly different model
+    outputs on identical data. Sorting on the panel keys makes the build reproducible.
+    """
+    if not frames:
+        return pd.DataFrame()
+    out = pd.concat(frames, ignore_index=True)
+    return out.sort_values(PANEL_KEYS, kind="mergesort").reset_index(drop=True)
+
+
 def _future_pivot(agg_dir: Path, years: list[int]) -> str:
     """SQL that returns one column per future year rather than a single MAX.
 
@@ -139,7 +156,7 @@ def make_transition_panel(
         df["feature_year"] = y
         frames.append(df)
     con.close()
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    return _ordered(frames)
 
 
 def make_selection_panel(
@@ -246,7 +263,7 @@ def make_selection_panel(
         df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd")
         frames.append(df)
     con.close()
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    return _ordered(frames)
 
 
 def make_survival_panel(agg_dir: Path, years: list[int], entry_usd: float = 100_000, **kwargs) -> pd.DataFrame:

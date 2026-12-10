@@ -105,3 +105,20 @@ def test_transition_panel_labels_entry_over_the_whole_window(tmp_path: Path):
     row = panel[panel['year'].eq(2018)] if 'year' in panel else panel
     assert not panel.empty
     assert panel['entry_within_3y'].max() == 1
+
+
+def test_panels_come_back_in_a_fixed_key_order(tmp_path: Path):
+    """Row order must not depend on DuckDB: model folds and bootstrap draws follow it."""
+    years = _fixture(tmp_path, future_values=(180_000, 160_000, 150_000))
+    # A second pair in the same cohort, so there is an order to get wrong.
+    for y in (2012, 2017):
+        f = tmp_path / f"year={y}" / "market_structure.parquet"
+        m = pd.read_parquet(f)
+        extra = m.copy(); extra["hs6"] = "000001"
+        pd.concat([m, extra]).to_parquet(f, index=False)
+    for make in (make_selection_panel, make_transition_panel):
+        panel = make(tmp_path, years, entry_usd=100_000, min_market_usd=1)
+        keys = panel[["year", "hs6", "destination_code"]]
+        assert len(panel) >= 2
+        assert keys.equals(keys.sort_values(["year", "hs6", "destination_code"]).reset_index(drop=True))
+        assert list(panel.index) == list(range(len(panel)))
