@@ -55,3 +55,20 @@ it enters). In cohort years that is an embargo of horizon - 1 = 2 for both model
 | 2026-12-11 | `.gitignore` now ignores everything under `data/private/` except its README. | The old rule covered only `data/private/*.parquet`, so `data/private/firm_matches/` and `data/private/tariffs/` would have been committed to a public repository. | Not a code path; checked with `git check-ignore`. |
 | 2026-12-11 | Removed `data/private/tariffs/` as shipped in the v0.2.3 archive (never committed). | It held test-fixture tariff rates labelled as observed official data. | — |
 | 2026-12-11 | Removed `PATCH_NOTES.md`, `PATCH_NOTES_v0.1.2.md`, `PATCH_NOTES_v0.1.3.md`, `PATCH_NOTES_v0.1.3a.md` after folding their content into `CHANGELOG.md` (v0.1.3a had no changelog entry; v0.1.1 and v0.1.2 were thinner than the notes). | Superseded. | — |
+
+### Run 1 — 2026-12-10 19:11 UTC (log: `logs/build_20261210T191112Z.log`)
+
+Run with `run_local_build.py --from core` after the test stage passed (133 tests) in the
+preceding, stopped run. The BACI archive downloaded from CEPII without refusal.
+
+| Stage | Result | Time |
+|---|---|---|
+| core | ok | 21.0 min |
+| v02 | ok | 0.8 min |
+| v03 | ok | 0.1 min |
+| v04 | exited 1: no `data/external/value_capture_priors.csv`, which is expected; optional stage | 0.0 min |
+| qa | ok, `qa_pass: true`, two warnings | 0.0 min |
+| manifest | ok | 0.0 min |
+
+No stage failed for a code reason, so no fix was needed during the run. The output has not
+yet been checked as economics; that is the next step, and nothing is published until it is.
