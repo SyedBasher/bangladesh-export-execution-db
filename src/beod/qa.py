@@ -107,8 +107,21 @@ def audit_release(
     validation_path: Path | None,
     min_market_usd: float,
     model_thresholds: dict | None = None,
+    private_snapshot_path: Path | None = None,
 ) -> dict:
     pub = pd.read_parquet(public_path)
+    # The weight-sensitivity check needs the three component percentiles, which are
+    # deliberately not published. Read them from the private snapshot, never from the
+    # public file, so the check runs without widening the public schema.
+    components = ["market_size_pct", "market_growth_pct", "supplier_openness_pct"]
+    if private_snapshot_path is not None and Path(private_snapshot_path).exists():
+        sens_frame = pd.read_parquet(private_snapshot_path, columns=components)
+        sens_source = "private_snapshot"
+    else:
+        sens_frame = pub
+        sens_source = "public_file"
+    sensitivity = attractiveness_weight_sensitivity(sens_frame)
+    sensitivity["components_source"] = sens_source
     failures: list[str] = []
     warnings: list[str] = []
 
@@ -161,7 +174,7 @@ def audit_release(
         "market_growth_status_counts": {str(k):int(v) for k,v in growth_counts.items()},
         # The published index weights are a judgement. This records how far the ranking
         # moves under alternative weightings so the judgement can be defended or revised.
-        "attractiveness_weight_sensitivity": attractiveness_weight_sensitivity(pub),
+        "attractiveness_weight_sensitivity": sensitivity,
     }
 
     if annual_bd_flows_path and annual_bd_flows_path.exists():
@@ -191,6 +204,10 @@ def audit_release(
     if bad_text:
         failures.append(f"{bad_text} text cells retain common mojibake markers")
     sens = summary.get("attractiveness_weight_sensitivity") or {}
+    if sens.get("status") != "ok":
+        warnings.append(
+            "market_attractiveness weight-sensitivity check did not run "
+            f"(status: {sens.get('status')}); the index is unverified against alternative weights")
     if sens.get("status") == "ok" and sens.get("min_spearman") is not None and sens["min_spearman"] < 0.80:
         warnings.append(
             f"market_attractiveness ranking is weight-sensitive: the worst alternative "

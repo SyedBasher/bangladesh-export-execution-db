@@ -26,6 +26,12 @@ The canonical variable registry is `config/variables.yml`. Every field is tagged
 
 `market_attractiveness` ranks destination-product market conditions; it does not by itself measure whether Bangladesh can execute. `trade_familiarity_index` is closer to existing trade experience but remains descriptive. Use v0.2 capability fields and, for commissioned/internal work, the validated entry/persistence and firm/constraint layers.
 
+### Destination codes: Taiwan and code 490
+
+BACI follows UN Comtrade and reports Taiwan under country code 490, named "Other Asia, nes", with the non-standard ISO code `S19`. The build keeps the BACI code and name and sets `iso3` to `TWN` for it. This was checked against published figures: from 2013 to 2021, code 490's total imports in BACI track the WTO's Chinese Taipei import series (World Trade Statistical Review 2022, Table A59) within 3 to 6 per cent, and its leading export is integrated circuits (HS 8542).
+
+One caveat applies to 2012 only. That year BACI places about USD 277 billion of Saudi and UAE crude oil (HS 270900) under code 490, nearly double Taiwan's total imports, which is Comtrade's residual for unallocated Asian partners rather than Taiwan. The public tables cover 2024 and are unaffected; 2012 enters the build only as a historical base, where it touches the crude-oil market for code 490.
+
 ### Controlled vocabularies
 
 The build may emit only the values listed below. `scripts/run_qa.py` fails the release if any other value appears in these columns, so this section and `src/beod/screening.py` cannot drift apart. Full definitions are in [the methodology](methodology.html).

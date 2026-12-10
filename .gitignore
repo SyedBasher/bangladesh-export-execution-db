@@ -9,3 +9,9 @@ data/private/*
 *.part
 logs/
 models/*.pkl
+# Built data outputs are published as GitHub Release assets, not committed. The
+# hand-curated firm-registry seed under data/public/firm_registry/ is not matched.
+data/public/*.dta
+data/public/*.duckdb
+data/public/*.parquet
+data/public/*.csv.gz

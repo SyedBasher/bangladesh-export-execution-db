@@ -29,6 +29,7 @@ def test_mini_pipeline(tmp_path: Path):
             {"country_code":"276", "country_name":"Germany", "country_iso3":"DEU"},
             {"country_code":"840", "country_name":"United States", "country_iso3":"USA"},
             {"country_code":"792", "country_name":"TÃ¼rkiye", "country_iso3":"TUR"},
+            {"country_code":"490", "country_name":"Other Asia, nes", "country_iso3":"S19"},
         ])
         _write_csv(zf, "product_codes_HS12_V202601.csv", [
             {"code":"010101", "description":"Illustrative product A"},
@@ -42,6 +43,9 @@ def test_mini_pipeline(tmp_path: Path):
     countries = pd.read_parquet(meta/'countries.parquet')
     assert countries.loc[countries.country_code.eq(276),'iso3'].iloc[0] == 'DEU'
     assert countries.loc[countries.country_code.eq(792),'country_name'].iloc[0] == 'Türkiye'
+    # BACI codes Taiwan as 490 "Other Asia, nes" with ISO S19; the build maps it to TWN.
+    assert countries.loc[countries.country_code.eq(490),'iso3'].iloc[0] == 'TWN'
+    assert countries.loc[countries.country_code.eq(490),'country_name'].iloc[0] == 'Other Asia, nes'
 
     build_annual_aggregates(zpath, work, agg, [2019, 2024], bd_code=50, version="202601")
     snap = build_latest_snapshot(agg, tmp_path/"private/latest.parquet", latest_year=2024,
@@ -73,3 +77,31 @@ def test_mini_pipeline(tmp_path: Path):
     con.close()
     assert n == len(snap)
     assert physical == 1
+
+
+def test_qa_reads_attractiveness_components_from_the_private_snapshot(tmp_path: Path):
+    """The sensitivity check must run without the components ever entering the public file."""
+    import numpy as np
+    from beod.qa import audit_release
+    from beod.export_formats import PUBLIC_COLS
+    rng = np.random.default_rng(0)
+    n = 400
+    comps = {c: rng.random(n) for c in ["market_size_pct", "market_growth_pct", "supplier_openness_pct"]}
+    assert not set(comps) & set(PUBLIC_COLS)
+    pub = pd.DataFrame({
+        "year": 2024, "hs6": [f"{i:06d}" for i in range(n)], "destination_code": 1,
+        "bd_market_share": 0.0, "bd_exports_to_destination_usd": 0.0,
+        "destination_market_usd": 1e7, "iso3": "DEU",
+        "destination_name": "Germany", "product_name": "x",
+    })
+    pub.to_parquet(tmp_path / "pub.parquet", index=False)
+    pd.DataFrame(comps).to_parquet(tmp_path / "private.parquet", index=False)
+    common = dict(public_path=tmp_path / "pub.parquet", v02_path=None,
+                  duckdb_path=tmp_path / "missing.duckdb", annual_bd_flows_path=None,
+                  eci_path=None, validation_path=None, min_market_usd=0)
+    with_private = audit_release(**common, private_snapshot_path=tmp_path / "private.parquet")
+    sens = with_private["public_summary"]["attractiveness_weight_sensitivity"]
+    assert sens["status"] == "ok" and sens["components_source"] == "private_snapshot"
+    without = audit_release(**common)
+    assert without["public_summary"]["attractiveness_weight_sensitivity"]["status"] == "components_missing"
+    assert any("weight-sensitivity check did not run" in w for w in without["warnings"])

@@ -17,6 +17,7 @@ report=audit_release(
     validation_path=ROOT/'models/validation_report.json',
     min_market_usd=cfg['thresholds']['min_destination_product_market_usd'],
     model_thresholds=cfg.get('validation') or {},
+    private_snapshot_path=ROOT/'data/private/product_market_latest.parquet',
 )
 write_qa_report(report,ROOT/'models/qa_report.json')
 print(report)

@@ -115,3 +115,69 @@ def test_ablation_reports_insufficient_cohorts_rather_than_failing():
     panel = _ablation_panel()
     panel = panel[panel['year'] < 2015]
     assert feature_ablation(panel, 'y', embargo_years=3)['status'] == 'insufficient_cohorts'
+
+
+# --- Choice-based sampling, weights, and the reporting of weak identification -----------
+
+from beod.selection import bivariate_probit  # noqa: E402
+
+
+def _rare_selection(true_rho, n, seed):
+    """Entry rate about 3%, like the real panel's rare entry, with x2 only in selection."""
+    r = np.random.default_rng(seed)
+    x = r.normal(size=(n, 3))
+    u = r.multivariate_normal([0, 0], [[1, true_rho], [true_rho, 1]], size=n)
+    d = (-2.3 + x @ np.array([0.6, 0.4, 0.0]) + u[:, 0] > 0).astype(int)
+    y = np.where(d == 1, (-0.2 + x @ np.array([0.6, 0.0, -0.7]) + u[:, 1] > 0).astype(float), np.nan)
+    return pd.DataFrame({'x1': x[:, 0], 'x2': x[:, 1], 'x3': x[:, 2],
+                         'entered_at_y': d, 'persisted': y})
+
+
+def test_weighted_gradient_matches_finite_differences():
+    rng = np.random.default_rng(8)
+    n = 400
+    xs = np.column_stack([np.ones(n), rng.normal(size=(n, 2))])
+    xo = np.column_stack([np.ones(n), rng.normal(size=(n, 2))])
+    d = (xs @ np.array([0.1, 0.8, 0.4]) + rng.normal(size=n) > 0).astype(int)
+    y = np.where(d == 1, (xo @ np.array([0.2, 0.5, -0.6]) + rng.normal(size=n) > 0).astype(float), np.nan)
+    obs = d == 1
+    w = np.where(obs, 1.0, 7.5)
+    f = lambda t: heckman_probit_nll(t, xs, d, y, obs, xo, w)[0]
+    g = lambda t: heckman_probit_nll(t, xs, d, y, obs, xo, w)[1]
+    t0 = rng.normal(scale=0.4, size=xs.shape[1] + xo.shape[1] + 1)
+    num = approx_fprime(t0, f, 1e-6)
+    assert np.abs(num - g(t0)).max() / max(1.0, np.abs(num).max()) < 1e-5
+    # Unit weights reproduce the unweighted likelihood exactly.
+    unweighted = heckman_probit_nll(t0, xs, d, y, obs, xo)[0]
+    assert heckman_probit_nll(t0, xs, d, y, obs, xo, np.ones(n))[0] == pytest.approx(unweighted)
+
+
+def test_weighted_subsample_tracks_the_full_frame():
+    df = _rare_selection(0.5, n=150_000, seed=1)
+    _, full = bivariate_probit(df, ['x1', 'x2'], ['x1', 'x3'], max_rows=None)
+    _, wtd = bivariate_probit(df, ['x1', 'x2'], ['x1', 'x3'], max_rows=30_000, weighted=True)
+    assert full['design'] == 'full_frame' and full['lr_is_chi2']
+    assert wtd['design'] == 'weighted_subsample' and not wtd['lr_is_chi2']
+    n_rest = int(df['entered_at_y'].eq(0).sum())
+    assert wtd['nonentrant_weight'] == pytest.approx(n_rest / wtd['nonentrants_used'])
+    assert wtd['rho'] == pytest.approx(full['rho'], abs=0.03)
+
+
+def test_report_headline_is_full_frame_and_rho_is_labelled_weak_without_exclusion():
+    df = _rare_selection(0.0, n=60_000, seed=4)
+    rep = estimate_selection(df, ['x1', 'x2', 'x3'], max_ml_rows=20_000)
+    assert rep.estimation_frame == 'full_frame'
+    assert rep.ml_sample_rows == len(df)
+    assert set(rep.alternative_estimates) == {'weighted_subsample', 'unweighted_subsample'}
+    assert rep.identification_strength.startswith('weak')
+    assert 'weakly identified' in rep.interpretation
+    assert 'likelihood-ratio' in rep.headline_inference.lower()
+    # A weakly identified rho must not be presented as licence to use corrected coefficients.
+    assert 'Use the corrected coefficients' not in rep.interpretation
+
+
+def test_report_with_exclusion_is_not_labelled_weak():
+    df = _rare_selection(0.5, n=60_000, seed=5)
+    rep = estimate_selection(df, ['x1', 'x2'], ['x1', 'x3'], max_ml_rows=None)
+    assert rep.identification_strength == 'identified by exclusion restriction'
+    assert rep.alternative_estimates == {}

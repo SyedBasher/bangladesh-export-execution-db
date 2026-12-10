@@ -46,6 +46,17 @@ def _clean_text_series(s: pd.Series) -> pd.Series:
     return s.map(_repair_mojibake).astype("string")
 
 
+# BACI follows UN Comtrade in reporting Taiwan under code 490, "Other Asia, nes", with the
+# non-standard ISO code S19, so the ISO3 filter leaves it blank. The Phase 3 check of the
+# first build confirmed the identification for 2013-2024: code 490's total imports track the
+# WTO's Chinese Taipei series (World Trade Statistical Review 2022, Table A59) within 3-6
+# per cent, and its leading export is integrated circuits (HS 8542). 2012 is contaminated:
+# BACI places about USD 277bn of Saudi and UAE crude oil (HS 270900) under code 490 that
+# year, which is Comtrade's residual for unallocated Asian partners rather than Taiwan.
+# The mapping is applied only where the source gives no valid ISO3 code.
+ISO3_OVERRIDES = {490: "TWN"}
+
+
 def build_metadata(zip_path: Path, work_dir: Path, out_dir: Path) -> tuple[Path | None, Path | None]:
     """Extract and normalize BACI country/product metadata bundled with the archive."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -74,6 +85,9 @@ def build_metadata(zip_path: Path, work_dir: Path, out_dir: Path) -> tuple[Path 
                     "country_name": _clean_text_series(c[name_col]),
                     "iso3": iso,
                 }).dropna(subset=["country_code"])
+                for code, iso in ISO3_OVERRIDES.items():
+                    hit = out["country_code"].eq(code) & out["iso3"].isna()
+                    out.loc[hit, "iso3"] = iso
                 out = out.drop_duplicates("country_code")
                 out.to_parquet(country_out, index=False, compression="zstd")
             f.unlink(missing_ok=True)

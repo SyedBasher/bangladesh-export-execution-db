@@ -73,7 +73,8 @@ def _bvn_density(a, c, rho, s):
 
 def heckman_probit_nll(theta: np.ndarray, xs: np.ndarray, d: np.ndarray,
                        y: np.ndarray, observed: np.ndarray,
-                       xo: np.ndarray | None = None) -> tuple[float, np.ndarray]:
+                       xo: np.ndarray | None = None,
+                       weights: np.ndarray | None = None) -> tuple[float, np.ndarray]:
     """Negative log-likelihood and analytic gradient for the bivariate probit with selection.
 
     ``xs`` is the selection design and ``xo`` the outcome design; when ``xo`` is None the
@@ -88,8 +89,14 @@ def heckman_probit_nll(theta: np.ndarray, xs: np.ndarray, d: np.ndarray,
 
     with the y = 0 branch obtained by the (a, -c, -r) substitution, and a final chain-rule
     factor of (1 - rho^2) for the atanh parametrisation.
+
+    ``weights`` multiplies each observation's log-likelihood contribution. It is used to
+    undo choice-based sampling: when non-entrants are subsampled, each retained one stands
+    for ``N_nonentrants / n_sampled`` of them, and without that weight the selection
+    equation is fitted to an entry rate that is not the population's.
     """
     xo = xs if xo is None else xo
+    w = np.ones(xs.shape[0]) if weights is None else np.asarray(weights, dtype=float)
     ks, ko = xs.shape[1], xo.shape[1]
     b, g = theta[:ks], theta[ks:ks + ko]
     rho = float(np.tanh(theta[-1]))
@@ -109,23 +116,25 @@ def heckman_probit_nll(theta: np.ndarray, xs: np.ndarray, d: np.ndarray,
 
     if nsel.size:
         an = a[nsel]
+        wn = w[nsel]
         p0 = np.clip(norm.cdf(-an), 1e-300, None)
-        total += float(np.sum(np.log(p0)))
-        gb += xs[nsel].T @ (-norm.pdf(an) / p0)
+        total += float(np.sum(wn * np.log(p0)))
+        gb += xs[nsel].T @ (-wn * norm.pdf(an) / p0)
 
     for rows, sign in ((pos, 1.0), (neg, -1.0)):
         if rows.size == 0:
             continue
         ar, cr = a[rows], sign * c[rows]
         rr = sign * rho
+        wr = w[rows]
         p = bivariate_normal_cdf(ar, cr, rr)
-        total += float(np.sum(np.log(p)))
+        total += float(np.sum(wr * np.log(p)))
         d_da = norm.pdf(ar) * norm.cdf((cr - rr * ar) / s)
         d_dc = norm.pdf(cr) * norm.cdf((ar - rr * cr) / s)
         d_dr = _bvn_density(ar, cr, rr, s)
-        gb += xs[rows].T @ (d_da / p)
-        gg += xo[rows].T @ (sign * d_dc / p)
-        grho += float(np.sum(sign * d_dr / p))
+        gb += xs[rows].T @ (wr * d_da / p)
+        gg += xo[rows].T @ (wr * sign * d_dc / p)
+        grho += float(np.sum(wr * sign * d_dr / p))
 
     grho *= (1.0 - rho * rho)
     return -total, -np.concatenate([gb, gg, [grho]])
@@ -146,17 +155,19 @@ def _standardise(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return (x - mu) / sd, mu, sd
 
 
-def _probit_fit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Probit by direct maximisation of the log-likelihood with an analytic gradient."""
+def _probit_fit(x: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> np.ndarray:
+    """Probit by direct maximisation of the (optionally weighted) log-likelihood."""
+    w = np.ones(len(y)) if w is None else np.asarray(w, dtype=float)
+
     def nll(beta):
         xb = x @ beta
         p = np.clip(norm.cdf(xb), 1e-12, 1 - 1e-12)
-        return -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
+        return -np.sum(w * (y * np.log(p) + (1 - y) * np.log(1 - p)))
 
     def grad(beta):
         xb = x @ beta
         p = np.clip(norm.cdf(xb), 1e-12, 1 - 1e-12)
-        lam = norm.pdf(xb) * (y - p) / (p * (1 - p))
+        lam = w * norm.pdf(xb) * (y - p) / (p * (1 - p))
         return -x.T @ lam
 
     start = np.zeros(x.shape[1])
@@ -189,14 +200,24 @@ class SelectionReport:
     mills_std_error: float | None
     mills_z: float | None
     mills_p_value: float | None
+    # Headline: the maximum-likelihood fit on the full selection frame.
+    estimation_frame: str
     rho: float | None
-    rho_std_error: float | None
     lr_stat_rho_zero: float | None
     lr_p_value_rho_zero: float | None
+    headline_inference: str
+    # The curvature-based Wald standard error is kept for transparency only. It holds every
+    # other parameter fixed, and with rho identified off functional form near the boundary
+    # it is not a credible measure of uncertainty.
+    rho_wald_se_not_for_inference: float | None
     ml_converged: bool
     ml_sample_rows: int | None
+    identification_strength: str
     identification: str
     interpretation: str
+    # The same model on a subsample of non-entrants, with and without inverse-probability
+    # weights, so the effect of choice-based sampling on rho is visible.
+    alternative_estimates: dict
 
 
 def two_step(panel: pd.DataFrame, select_features: list[str],
@@ -240,7 +261,8 @@ def two_step(panel: pd.DataFrame, select_features: list[str],
 def bivariate_probit(panel: pd.DataFrame, select_features: list[str],
                      outcome_features: list[str] | None = None,
                      select_col: str = "entered_at_y", outcome_col: str = "persisted",
-                     max_rows: int | None = 200_000, seed: int = 42):
+                     max_rows: int | None = None, seed: int = 42,
+                     weighted: bool = True):
     """Joint ML estimation of the selection and outcome equations with correlation rho.
 
     Log-likelihood, with a = x'b (selection index) and c = z'g (outcome index):
@@ -248,46 +270,60 @@ def bivariate_probit(panel: pd.DataFrame, select_features: list[str],
         d = 0            : log Phi(-a)
         d = 1, y = 1     : log Phi2( a,  c,  rho)
         d = 1, y = 0     : log Phi2( a, -c, -rho)
+
+    ``max_rows=None`` fits the full frame, which is the default and the headline. When
+    ``max_rows`` is set and the frame is larger, every entrant is kept and non-entrants are
+    sampled at random. That is choice-based sampling: unweighted, it fits the selection
+    equation to an inflated entry rate and can by itself distort rho. With ``weighted``
+    each sampled non-entrant carries weight ``N_nonentrants / n_sampled``, which restores
+    the population likelihood in expectation. A likelihood-ratio statistic computed from a
+    weighted likelihood is not chi-squared distributed, so it is reported as descriptive.
     """
     outcome_features = list(outcome_features or select_features)
     frame = panel.dropna(subset=[select_col]).copy()
+    n_rest_full = int(frame[select_col].ne(1).sum())
+    design = "full_frame"
     if max_rows is not None and len(frame) > max_rows:
-        # Keep every selected observation -- they carry the outcome equation -- and sample
-        # the non-selected rows, which are numerous and only identify the selection index.
         sel_rows = frame[frame[select_col].eq(1)]
         rest = frame[frame[select_col].ne(1)]
         room = max(0, max_rows - len(sel_rows))
         if room and len(rest) > room:
             rest = rest.sample(room, random_state=seed)
         frame = pd.concat([sel_rows, rest], ignore_index=True)
+        design = "weighted_subsample" if weighted else "unweighted_subsample"
 
     xs, _, _ = _standardise(_design(frame, select_features))
     xo, _, _ = _standardise(_design(frame, outcome_features))
     d = frame[select_col].astype(int).to_numpy()
     y = frame[outcome_col].to_numpy(dtype=float)
     observed = d == 1
+    n_rest_used = int((~observed).sum())
+    nonentrant_weight = 1.0
+    if design == "weighted_subsample" and n_rest_used:
+        nonentrant_weight = n_rest_full / n_rest_used
+    w = np.where(observed, 1.0, nonentrant_weight)
+    base = {"design": design, "ml_sample_rows": int(len(frame)),
+            "nonentrants_in_frame": n_rest_full, "nonentrants_used": n_rest_used,
+            "nonentrant_weight": float(nonentrant_weight)}
     if observed.sum() < xo.shape[1] + 5 or len(np.unique(y[observed])) < 2:
-        return None, {"rho": None, "rho_std_error": None, "lr_stat_rho_zero": None,
-                      "lr_p_value_rho_zero": None, "ml_converged": False,
-                      "ml_sample_rows": int(len(frame))}
+        return None, {**base, "rho": None, "rho_wald_se": None, "lr_stat_rho_zero": None,
+                      "lr_p_value_rho_zero": None, "lr_is_chi2": False, "ml_converged": False}
 
     ks, ko = xs.shape[1], xo.shape[1]
-    beta0 = _probit_fit(xs, d)
-    gamma0 = _probit_fit(xo[observed], y[observed].astype(int))
+    # With rho = 0 the likelihood separates into the two probits, so these are also the
+    # restricted maximum-likelihood estimates for the LR test.
+    beta0 = _probit_fit(xs, d, w)
+    gamma0 = _probit_fit(xo[observed], y[observed].astype(int), w[observed])
 
     def obj(theta):
-        return heckman_probit_nll(theta, xs, d, y, observed, xo)
+        return heckman_probit_nll(theta, xs, d, y, observed, xo, w)
 
     theta0 = np.concatenate([beta0, gamma0, [0.0]])
     res = optimize.minimize(obj, theta0, jac=True, method="L-BFGS-B",
-                            options={"maxiter": 2000, "maxfun": 5000,
+                            options={"maxiter": 5000, "maxfun": 20000,
                                      "ftol": 1e-14, "gtol": 1e-8})
     rho = float(np.tanh(res.x[-1]))
-
-    # Likelihood ratio against rho = 0, which is the pair of independent probits the
-    # pre-v0.1.5 build implicitly assumed.
-    restricted = np.concatenate([beta0, gamma0, [0.0]])
-    lr = max(float(2 * (-res.fun - -obj(restricted)[0])), 0.0)
+    lr = max(float(2 * (-res.fun - -obj(theta0)[0])), 0.0)
 
     rho_se = None
     try:
@@ -302,12 +338,13 @@ def bivariate_probit(panel: pd.DataFrame, select_features: list[str],
         rho_se = None
 
     return (res.x[:ks], res.x[ks:ks + ko]), {
+        **base,
         "rho": rho,
-        "rho_std_error": rho_se,
+        "rho_wald_se": rho_se,
         "lr_stat_rho_zero": lr,
         "lr_p_value_rho_zero": float(1 - chi2.cdf(lr, df=1)),
+        "lr_is_chi2": design != "weighted_subsample",
         "ml_converged": bool(res.success),
-        "ml_sample_rows": int(len(frame)),
     }
 
 
@@ -317,14 +354,16 @@ def estimate_selection(panel: pd.DataFrame, select_features: list[str],
                        max_ml_rows: int | None = 200_000) -> SelectionReport:
     """Run both estimators and return a report suitable for the validation JSON.
 
+    The headline is the maximum-likelihood bivariate probit on the full selection frame,
+    and its inference is the likelihood-ratio test of rho = 0. The same model is also fitted
+    on a subsample of ``max_ml_rows`` with inverse-probability weights, and without them,
+    so the sensitivity of rho to the sampling design is on the record.
+
     On identification. When the two equations carry the same regressors, rho is identified
-    only through the normality assumption and the nonlinearity of the normal CDF, and the
-    estimate is biased. On simulated panels with a true rho of zero and no exclusion
-    restriction this estimator returns about 0.10; adding one variable to the selection
-    equation that is absent from the outcome equation brings that to about 0.02, and
-    improves recovery at non-zero rho as well. A rho below roughly 0.1 with no exclusion
-    restriction should therefore be read as "no detectable selection" rather than as a
-    point estimate, and the ``exclusion_restriction`` field records whether one was used.
+    only through the normality assumption and the nonlinearity of the normal CDF. On
+    simulated panels with a true rho of zero and no exclusion restriction this estimator
+    returns about 0.10. Without an exclusion restriction the report therefore labels rho as
+    weakly identified, and its magnitude should not be read as a point estimate.
     """
     outcome_features = list(outcome_features or select_features)
     exclusion = [f for f in select_features if f not in outcome_features]
@@ -333,37 +372,59 @@ def estimate_selection(panel: pd.DataFrame, select_features: list[str],
 
     _, ts = two_step(panel, select_features, outcome_features, select_col, outcome_col)
     _, ml = bivariate_probit(panel, select_features, outcome_features,
-                             select_col, outcome_col, max_rows=max_ml_rows)
+                             select_col, outcome_col, max_rows=None)
+    alternatives = {}
+    if max_ml_rows is not None and len(frame) > max_ml_rows:
+        for weighted in (True, False):
+            _, alt = bivariate_probit(panel, select_features, outcome_features,
+                                      select_col, outcome_col, max_rows=max_ml_rows,
+                                      weighted=weighted)
+            alternatives[alt["design"]] = alt
+    if "unweighted_subsample" in alternatives:
+        alternatives["unweighted_subsample"]["note"] = (
+            "Superseded design used up to the first build: non-entrants subsampled without "
+            "weights (choice-based sampling). Shown only to make its effect visible.")
+    if "weighted_subsample" in alternatives:
+        alternatives["weighted_subsample"]["note"] = (
+            "Non-entrants subsampled and weighted by the inverse sampling rate. The LR "
+            "statistic from a weighted likelihood is not chi-squared; its p-value is descriptive.")
 
     rho = ml.get("rho")
+    lr = ml.get("lr_stat_rho_zero")
     p = ml.get("lr_p_value_rho_zero")
     if exclusion:
+        strength = "identified by exclusion restriction"
         ident = (f"Exclusion restriction in place: {exclusion} enter the entry equation "
                  "and are excluded from the persistence equation.")
     else:
+        strength = "weak: no exclusion restriction, identified by functional form alone"
         ident = ("No exclusion restriction: both equations use the same regressors, so rho "
-                 "is identified off functional form alone and is biased upward by roughly "
-                 "0.1 in simulation. Treat a small positive rho as uninformative.")
+                 "is identified off the normality assumption alone and is weakly identified. "
+                 "In simulation it is biased upward by roughly 0.1 when the true rho is zero.")
+    headline = ("Likelihood-ratio test of rho = 0 on the full selection frame. It treats rows "
+                "as independent; the same hs6 x destination pair recurs across cohorts, so the "
+                "p-value is likely to overstate significance.")
 
     if rho is None:
         note = ("Selection model did not estimate; treat the persistence equation as "
                 "uncorrected and do not extrapolate it to markets that never entered.")
-    elif p is not None and p < 0.05 and abs(rho) >= 0.15:
-        direction = "upward" if rho > 0 else "downward"
-        note = (f"rho = {rho:.3f} (p = {p:.4f}). Persistence estimated on realised entrants "
-                f"alone is biased {direction}, and the durable-entry score inherits that "
-                "bias most where selection is strongest. Use the corrected coefficients "
-                "for any ex-ante ranking.")
-    elif p is not None and p < 0.05:
-        note = (f"rho = {rho:.3f} is statistically distinguishable from zero (p = {p:.4f}) "
-                "but small. With this sample size significance is easy to obtain; the "
-                "magnitude suggests the uncorrected equation is usable with the caveat "
-                "stated rather than unusable.")
     else:
-        note = (f"rho = {rho:.3f} is not distinguishable from zero (p = {p:.3f}). "
-                "Estimating persistence on realised entrants alone is defensible for this "
-                "panel, and the durable-entry product is on firmer ground than the design "
-                "alone would suggest.")
+        verdict = ("rejects rho = 0 at the 5% level" if p is not None and p < 0.05
+                   else "does not reject rho = 0 at the 5% level")
+        note = f"rho = {rho:.3f}; the likelihood-ratio test {verdict} (LR = {lr:.2f}, p = {p:.4f}). "
+        if not exclusion:
+            note += ("Because rho is weakly identified, its size is not informative. Read the "
+                     "test as evidence on whether selection may matter, not as a measure of how "
+                     "much, and do not use the selection-corrected coefficients for ranking "
+                     "until an exclusion restriction has been chosen.")
+        elif p is not None and p < 0.05:
+            direction = "upward" if rho > 0 else "downward"
+            note += (f"Persistence estimated on realised entrants alone is biased {direction}, "
+                     "and the durable-entry score inherits that bias most where selection is "
+                     "strongest.")
+        else:
+            note += ("Estimating persistence on realised entrants alone is defensible for "
+                     "this panel.")
 
     return SelectionReport(
         n_selection=int(len(frame)),
@@ -376,14 +437,18 @@ def estimate_selection(panel: pd.DataFrame, select_features: list[str],
         mills_std_error=ts.get("mills_std_error"),
         mills_z=ts.get("mills_z"),
         mills_p_value=ts.get("mills_p_value"),
+        estimation_frame=ml.get("design", "full_frame"),
         rho=rho,
-        rho_std_error=ml.get("rho_std_error"),
-        lr_stat_rho_zero=ml.get("lr_stat_rho_zero"),
+        lr_stat_rho_zero=lr,
         lr_p_value_rho_zero=p,
+        headline_inference=headline,
+        rho_wald_se_not_for_inference=ml.get("rho_wald_se"),
         ml_converged=bool(ml.get("ml_converged", False)),
         ml_sample_rows=ml.get("ml_sample_rows"),
+        identification_strength=strength,
         identification=ident,
         interpretation=note,
+        alternative_estimates=alternatives,
     )
 
 
