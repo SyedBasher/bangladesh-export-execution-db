@@ -309,3 +309,10 @@ def test_config_excludes_destination_gravity_from_the_persistence_equation():
     from beod.models import FEATURE_BLOCKS
     cfg = load_config(Path(__file__).resolve().parents[1] / "config" / "build.yml")
     assert sorted(cfg["validation"]["selection_exclusion"]) == sorted(FEATURE_BLOCKS["destination_gravity"])
+
+
+def test_holdout_reports_a_lift_interval_from_the_same_resamples():
+    panel = _panel(ENTRY_COHORTS_202601)
+    rep = rolling_temporal_validation(panel, "y")[0]
+    assert rep.top_5pct_lift_ci_low is not None and rep.top_5pct_lift_ci_high is not None
+    assert rep.top_5pct_lift_ci_low <= rep.top_5pct_lift <= rep.top_5pct_lift_ci_high

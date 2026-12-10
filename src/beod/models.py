@@ -100,6 +100,9 @@ class ModelReport:
     auc_ci_level: float | None = None
     auc_ci_reps: int | None = None
     auc_ci_method: str | None = None
+    # Same resamples, for the top-5% lift: the ranking metric quoted in public materials.
+    top_5pct_lift_ci_low: float | None = None
+    top_5pct_lift_ci_high: float | None = None
 
 
 def make_logit() -> Pipeline:
@@ -205,7 +208,8 @@ def pair_bootstrap_auc_ci(
     figure would vary across test years, because that needs more than one test year.
     """
     empty = {"auc_ci_low": None, "auc_ci_high": None, "auc_ci_level": None,
-             "auc_ci_reps": None, "auc_ci_method": None}
+             "auc_ci_reps": None, "auc_ci_method": None,
+             "top_5pct_lift_ci_low": None, "top_5pct_lift_ci_high": None}
     y = np.asarray(y).astype(int)
     p = np.asarray(p, dtype=float)
     if len(y) == 0 or len(np.unique(y)) < 2 or n_boot <= 0:
@@ -216,21 +220,29 @@ def pair_bootstrap_auc_ci(
     counts = np.bincount(codes, minlength=n_groups)
     starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
     rng = np.random.default_rng(seed)
-    aucs = []
+    aucs, lifts = [], []
     for _ in range(int(n_boot)):
         g = rng.integers(0, n_groups, size=n_groups)
         c = counts[g]
         total = int(c.sum())
         offset = np.arange(total) - np.repeat(np.cumsum(c) - c, c)
         rows = order[np.repeat(starts[g], c) + offset]
-        a = _fast_auc(y[rows], p[rows])
+        yr, pr = y[rows], p[rows]
+        a = _fast_auc(yr, pr)
         if a is not None:
             aucs.append(a)
+            # Top-5% lift on the resample, defined as in _evaluate.
+            n_top = max(1, int(np.ceil(0.05 * len(yr))))
+            top = np.argsort(-pr, kind="stable")[:n_top]
+            lifts.append(float(yr[top].mean() / yr.mean()))
     if len(aucs) < max(10, int(0.5 * n_boot)):
         return empty
     alpha = (1.0 - level) / 2.0
     lo, hi = np.quantile(aucs, [alpha, 1.0 - alpha])
+    llo, lhi = np.quantile(lifts, [alpha, 1.0 - alpha])
     return {
+        "top_5pct_lift_ci_low": float(llo),
+        "top_5pct_lift_ci_high": float(lhi),
         "auc_ci_low": float(lo),
         "auc_ci_high": float(hi),
         "auc_ci_level": float(level),
