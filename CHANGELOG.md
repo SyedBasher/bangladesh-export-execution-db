@@ -173,7 +173,25 @@ code.
 - Added LICENSE (code) and CITATION.cff.
 - Model and QA thresholds moved into `config/build.yml`.
 
+## v0.1.3a
+Source-download resilience patch, prompted by CEPII returning HTTP 403 to a GitHub-hosted
+runner on 3 September 2026 while fetching `BACI_HS12_V202601.zip`. No change to analytical
+semantics or to the v0.1.3 data schema.
+- `src/beod/download.py`: browser-like request headers and CEPII landing-page session
+  priming; HTTP 403 is retried rather than treated as an analytical failure; ZIP archives
+  are validated before an existing or cached file is accepted; range-resume is retained;
+  clearer failure message, and the `BEOED_BACI_URL` override remains available.
+- `.github/workflows/full_build.yml`: restores the BACI 202601 ZIP from the GitHub Actions
+  cache; if absent, downloads and validates it in a dedicated step and saves it immediately,
+  before the analytical build steps, so later rebuilds need not contact CEPII.
+
 ## v0.1.3
+Capability-evidence revision. The v0.1.2 build passed its technical checks, but the
+economic-content audit found that a single latest-year export value could be mistaken for
+durable capability, and that the chapter-level manufacturing screen treated very different
+production technologies as comparable (fabricated steel structures beside refined copper,
+primary polymers, fertilizer and scrap). These were interpretation problems, not BACI
+arithmetic problems.
 - Added five-year product-export persistence evidence.
 - Added Bangladesh product imports, import origins, net exports, and log export/import diagnostic.
 - Added persistent/recent capability-evidence classes.
@@ -184,13 +202,48 @@ code.
 - Added recent-export-signal validation class.
 - Excluded regulated categories from commercial opportunity-style screening.
 - Extended QA semantics checks and public class-specific samples.
+- Unchanged: `market_attractiveness` remains a descriptive market-condition index, not
+  export potential; product-space density remains statistical adjacency, not proof of
+  feasibility; entry and persistence probabilities remain private; no domestic-value-added
+  claim is inferred from the export/import diagnostics.
 
 ## v0.1.2
+Screening-semantics revision. The v0.1.1 build passed formal QA, but the top of the public
+sample still showed very large foreign markets such as passenger vehicles and raw
+commodities, because `market_attractiveness` is a market-side measure and the sample could
+be misread as an opportunity ranking.
 - Separated market conditions from capability and product-space adjacency.
-- Renamed readiness index to trade familiarity.
-- Added product-scale and destination-breadth information and more careful growth-base treatment.
-- Renamed survival probability to persistence probability and execution probability to durable entry score.
+- Renamed readiness index to trade familiarity (`readiness_index` became
+  `trade_familiarity_index`): export history does not prove technical readiness.
+- Added product-scale and destination-breadth information and more careful growth-base
+  treatment: five-year growth from a base below USD 1 million contributes neutrally to the
+  attractiveness index, with raw CAGR and `market_growth_status` still visible.
+- Added transparent capability classes in place of any black-box opportunity score:
+  `established_rca`, `emerging_observed`, `adjacent_observed`, `latent_adjacent`,
+  `distant_or_unobserved`. `latent_adjacent` always means feasibility validation is required.
+- Split product-space adjacency between manufacturing and resource/endowment-dependent
+  products, and added `screening_class` (established-product market gaps, emerging-product
+  market gaps, adjacent manufacturing requiring validation, existing strong positions,
+  resource/endowment cases requiring validation, exploratory).
+- The private model receives absolute product/destination trade-scale features in addition
+  to the percentile experience measures.
+- Renamed survival probability to persistence probability and execution probability to
+  durable entry score (`survival_probability_3y` became `persistence_probability_3y`;
+  `execution_probability` became `durable_entry_score`).
+- QA enforces minimum predictive performance and reports classification counts and
+  destinations with missing ISO3.
 
 ## v0.1.1
-- Fixed ISO3 metadata mapping and text encoding.
-- Made DuckDB portable and added formal QA/model-validation gates.
+- Fixed ISO3 metadata mapping and text encoding: BACI `country_iso3` is recognised and
+  validated, and common mojibake such as `TÃ¼rkiye` is repaired conservatively.
+- Product and destination percentile features are ranked over unique products and
+  destinations rather than repeated product-market rows.
+- Persistence (then "survival") predictors moved to the pre-entry year `y-1`.
+- Made DuckDB portable (physical tables, usable without adjacent Parquet files) and added
+  formal QA/model-validation gates covering keys, metadata, encoding, arithmetic, bounds,
+  v0.2 coverage and DuckDB portability.
+- Stata export made optional so it cannot invalidate the canonical Parquet/CSV outputs.
+- Rolling out-of-time validation with PR-AUC, Brier baseline and skill, top-5% lift and
+  capture, calibration intercept and slope, and ECE.
+- Public v0.2 screening dataset exposing RCA, PCI and product-space components separately,
+  with no combined public "opportunity score"; richer release manifest.

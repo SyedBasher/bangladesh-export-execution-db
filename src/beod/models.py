@@ -4,6 +4,7 @@ from pathlib import Path
 import json, pickle
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -26,6 +27,36 @@ FEATURES = [
 # cohort must therefore be separated from the training cohorts by at least this many
 # years, or the training labels are drawn from the test period.
 OUTCOME_HORIZON_YEARS = 3
+
+
+def required_embargo_years(outcome_horizon_years: int = OUTCOME_HORIZON_YEARS,
+                           feature_lag_years: int = 0) -> int:
+    """The embargo the validation split needs, derived from the outcome horizon.
+
+    The condition that matters is that every training label has resolved by the test
+    cohort's feature year. A training cohort ``y`` is labelled from outcomes observed in
+    ``y+1..y+horizon``, so its label resolves at ``y + horizon``. The split keeps training
+    cohorts with ``year <= test_year - 1 - embargo``. When features are observed in the
+    cohort year itself (the entry panel) the condition ``y + horizon <= test_year`` is met
+    exactly by ``embargo = horizon - 1``; a larger embargo discards usable cohorts without
+    removing any leakage, and a smaller one trains on outcomes drawn from the test period.
+
+    ``feature_lag_years`` is the number of years by which a panel's features precede its
+    cohort year. The persistence panel is indexed by the entry year ``y`` but its features
+    are observed at ``y-1``, so its test cohort's feature year is ``test_year - 1`` and the
+    same condition requires one more year.
+
+    This is a rule, not a tunable: it is deliberately not a free number in the config.
+    """
+    horizon = int(outcome_horizon_years)
+    lag = int(feature_lag_years)
+    if horizon < 1 or lag < 0:
+        raise ValueError("outcome horizon must be at least 1 and feature lag non-negative")
+    return horizon - 1 + lag
+
+
+# Replicates for the pair-clustered bootstrap interval reported with every holdout AUC.
+AUC_BOOTSTRAP_REPS = 1000
 
 PAIR_KEYS = ["hs6", "destination_code"]
 
@@ -61,6 +92,14 @@ class ModelReport:
     ece_10bin: float | None
     train_years: str
     test_years: str
+    # Pair-clustered bootstrap interval for ``auc``. With a single usable test year there
+    # is no across-year spread to show how uncertain the holdout figure is, so the
+    # interval is the only statement of its sampling error.
+    auc_ci_low: float | None = None
+    auc_ci_high: float | None = None
+    auc_ci_level: float | None = None
+    auc_ci_reps: int | None = None
+    auc_ci_method: str | None = None
 
 
 def make_logit() -> Pipeline:
@@ -139,12 +178,77 @@ def _evaluate(y: np.ndarray, p: np.ndarray) -> dict:
     }
 
 
+def _fast_auc(y: np.ndarray, p: np.ndarray) -> float | None:
+    """ROC-AUC from average ranks (the Mann-Whitney identity); ties handled as sklearn does."""
+    n1 = int(y.sum())
+    n0 = int(len(y) - n1)
+    if n1 == 0 or n0 == 0:
+        return None
+    ranks = rankdata(p)
+    return float((ranks[y == 1].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))
+
+
+def pair_bootstrap_auc_ci(
+    y: np.ndarray,
+    p: np.ndarray,
+    groups: np.ndarray,
+    n_boot: int = AUC_BOOTSTRAP_REPS,
+    level: float = 0.95,
+    seed: int = 42,
+) -> dict:
+    """Percentile bootstrap interval for the AUC, resampling whole groups with replacement.
+
+    ``groups`` identifies the ``hs6 x destination`` pair of each row. Resampling pairs
+    rather than rows keeps every observation of a relationship together, so the interval
+    does not treat repeated observations of one pair as independent evidence. It measures
+    sampling error across pairs within the test cohorts supplied; it cannot show how the
+    figure would vary across test years, because that needs more than one test year.
+    """
+    empty = {"auc_ci_low": None, "auc_ci_high": None, "auc_ci_level": None,
+             "auc_ci_reps": None, "auc_ci_method": None}
+    y = np.asarray(y).astype(int)
+    p = np.asarray(p, dtype=float)
+    if len(y) == 0 or len(np.unique(y)) < 2 or n_boot <= 0:
+        return empty
+    codes, _ = pd.factorize(np.asarray(groups), sort=False)
+    n_groups = int(codes.max()) + 1
+    order = np.argsort(codes, kind="stable")
+    counts = np.bincount(codes, minlength=n_groups)
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    rng = np.random.default_rng(seed)
+    aucs = []
+    for _ in range(int(n_boot)):
+        g = rng.integers(0, n_groups, size=n_groups)
+        c = counts[g]
+        total = int(c.sum())
+        offset = np.arange(total) - np.repeat(np.cumsum(c) - c, c)
+        rows = order[np.repeat(starts[g], c) + offset]
+        a = _fast_auc(y[rows], p[rows])
+        if a is not None:
+            aucs.append(a)
+    if len(aucs) < max(10, int(0.5 * n_boot)):
+        return empty
+    alpha = (1.0 - level) / 2.0
+    lo, hi = np.quantile(aucs, [alpha, 1.0 - alpha])
+    return {
+        "auc_ci_low": float(lo),
+        "auc_ci_high": float(hi),
+        "auc_ci_level": float(level),
+        "auc_ci_reps": int(len(aucs)),
+        "auc_ci_method": "percentile bootstrap, resampling hs6 x destination pairs with replacement",
+    }
+
+
 def fit_out_of_time(train: pd.DataFrame, test: pd.DataFrame, outcome: str):
     model = make_calibrated()
     model.fit(train[FEATURES], train[outcome].astype(int))
     p = model.predict_proba(test[FEATURES])[:, 1]
     y = test[outcome].astype(int).to_numpy()
     metrics = _evaluate(y, p)
+    keys = [k for k in PAIR_KEYS if k in test.columns]
+    if len(keys) == len(PAIR_KEYS):
+        groups = test[keys].astype(str).agg("|".join, axis=1).to_numpy()
+        metrics.update(pair_bootstrap_auc_ci(y, p, groups))
     rep = ModelReport(
         n_train=len(train),
         n_test=len(test),
@@ -167,15 +271,18 @@ def rolling_temporal_validation(
     panel: pd.DataFrame,
     outcome: str,
     min_train_years: int = 2,
-    embargo_years: int = OUTCOME_HORIZON_YEARS,
+    embargo_years: int | None = None,
 ) -> list[ModelReport]:
     """Roll forward through cohorts, holding out one year at a time.
 
     Training cohorts are separated from the test cohort by ``embargo_years``. Without the
     embargo a cohort observed at ``test_year - 1`` carries a label that resolves at
     ``test_year + 2``, so the fitted model has already seen the test period's outcomes and
-    the resulting AUC is not an out-of-time number in any useful sense.
+    the resulting AUC is not an out-of-time number in any useful sense. When
+    ``embargo_years`` is not given it is derived by :func:`required_embargo_years`.
     """
+    if embargo_years is None:
+        embargo_years = required_embargo_years()
     years = sorted(panel["year"].dropna().astype(int).unique())
     reports = []
     for i in range(min_train_years, len(years)):
@@ -222,10 +329,12 @@ def pair_blocked_validation(
 def temporal_validate_and_refit(
     panel: pd.DataFrame,
     outcome: str,
-    embargo_years: int = OUTCOME_HORIZON_YEARS,
+    embargo_years: int | None = None,
 ):
     if panel.empty:
         raise ValueError(f"No observations for {outcome}")
+    if embargo_years is None:
+        embargo_years = required_embargo_years()
     rolling = rolling_temporal_validation(panel, outcome, min_train_years=2, embargo_years=embargo_years)
     if not rolling:
         raise ValueError(
@@ -259,7 +368,7 @@ def _fit_score_subset(train: pd.DataFrame, test: pd.DataFrame, outcome: str,
 
 
 def feature_ablation(panel: pd.DataFrame, outcome: str,
-                     embargo_years: int = OUTCOME_HORIZON_YEARS,
+                     embargo_years: int | None = None,
                      blocks: dict[str, list[str]] | None = None) -> dict:
     """How much of the fit survives when each block of features is removed, or used alone.
 
@@ -269,6 +378,8 @@ def feature_ablation(panel: pd.DataFrame, outcome: str,
     finding that should change how the product is described.
     """
     blocks = blocks or FEATURE_BLOCKS
+    if embargo_years is None:
+        embargo_years = required_embargo_years()
     years = sorted(panel["year"].dropna().astype(int).unique())
     if len(years) < embargo_years + 3:
         return {"status": "insufficient_cohorts"}

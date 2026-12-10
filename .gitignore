@@ -4,8 +4,8 @@ __pycache__/
 data/raw/
 data/tmp/
 data/derived/
-data/private/*.parquet
-data/private/*.duckdb
+data/private/*
+!data/private/README.md
 *.part
 logs/
 models/*.pkl

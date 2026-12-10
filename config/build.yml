@@ -34,9 +34,12 @@ product_space:
   min_country_diversity: 1
 
 validation:
-  # Cohort labels resolve three years out, so the test cohort is separated from the
-  # training cohorts by this many years.
-  embargo_years: 3
+  # Cohort labels resolve this many years out. The validation embargo is not set here:
+  # it is derived from this horizon (horizon - 1 for the entry panel, one more for the
+  # persistence panel, whose features are observed the year before entry), so that every
+  # training label has resolved by the test cohort's feature year. A larger embargo would
+  # discard usable cohorts without removing leakage; a smaller one would leak. See
+  # required_embargo_years in src/beod/models.py.
   outcome_horizon_years: 3
   # Persistence counts as at least this many of the horizon years at or above the entry
   # threshold, rather than the endpoint year alone, which makes it symmetric with entry.

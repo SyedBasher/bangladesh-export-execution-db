@@ -119,3 +119,124 @@ def test_stata_name_guard_rejects_a_truncation_collision():
 def test_public_columns_survive_stata_export():
     from beod.export_formats import PUBLIC_COLS, V02_PUBLIC_EXTRA
     _check_stata_names(pd.DataFrame({c: [0.0] for c in list(PUBLIC_COLS) + list(V02_PUBLIC_EXTRA)}))
+
+
+# --- The embargo is a rule derived from the outcome horizon, not a free number -----------
+
+from beod.models import (  # noqa: E402
+    pair_bootstrap_auc_ci,
+    required_embargo_years,
+    temporal_validate_and_refit,
+)
+
+# The cohorts BACI 202601 (2012-2024) actually yields: a five-year growth lookback and a
+# three-year outcome window leave 2017-2021 for entry and 2018-2021 for persistence.
+ENTRY_COHORTS_202601 = [2017, 2018, 2019, 2020, 2021]
+PERSISTENCE_COHORTS_202601 = [2018, 2019, 2020, 2021]
+
+
+def _train_test_years(rep):
+    return ([int(v) for v in rep.train_years.split(",")],
+            [int(v) for v in rep.test_years.split(",")])
+
+
+def test_embargo_is_the_outcome_horizon_minus_one():
+    for horizon in range(1, 7):
+        assert required_embargo_years(horizon) == horizon - 1
+        # Features observed a year before the cohort year cost one further year.
+        assert required_embargo_years(horizon, feature_lag_years=1) == horizon
+    assert required_embargo_years() == OUTCOME_HORIZON_YEARS - 1
+
+
+def test_default_split_resolves_every_training_label_by_the_test_feature_year():
+    """The condition itself, checked on the cohorts the real archive yields."""
+    panel = _panel(ENTRY_COHORTS_202601)
+    reports = rolling_temporal_validation(panel, "y")  # embargo derived, not passed
+    assert len(reports) == 1, "2012-2024 supports exactly one embargoed entry holdout"
+    train_years, test_years = _train_test_years(reports[0])
+    assert train_years == [2017, 2018]
+    assert test_years == [2021]
+    # Entry features are observed in the cohort year, so the test feature year is the
+    # test cohort year, and the last training label resolves at max(train) + horizon.
+    assert max(train_years) + OUTCOME_HORIZON_YEARS <= min(test_years)
+
+
+def test_an_embargo_one_year_shorter_than_the_rule_leaks():
+    """Guards the rule from below: horizon - 2 trains on labels from the test period."""
+    panel = _panel(list(range(2012, 2023)))
+    reports = rolling_temporal_validation(
+        panel, "y", embargo_years=required_embargo_years() - 1)
+    assert reports
+    leaks = []
+    for rep in reports:
+        train_years, test_years = _train_test_years(rep)
+        leaks.append(max(train_years) + OUTCOME_HORIZON_YEARS > min(test_years))
+    assert all(leaks)
+
+
+def test_derived_embargo_never_leaks_on_a_long_panel():
+    panel = _panel(list(range(2012, 2023)))
+    reports = rolling_temporal_validation(panel, "y")
+    assert reports
+    for rep in reports:
+        train_years, test_years = _train_test_years(rep)
+        assert max(train_years) + OUTCOME_HORIZON_YEARS <= min(test_years)
+
+
+def test_config_does_not_carry_a_free_embargo_number():
+    from beod.config import load_config
+    cfg = load_config(Path(__file__).resolve().parents[1] / "config" / "build.yml")
+    validation = cfg.get("validation") or {}
+    assert "embargo_years" not in validation
+    assert int(validation["outcome_horizon_years"]) == OUTCOME_HORIZON_YEARS
+
+
+def test_persistence_cohorts_from_2012_2024_cannot_be_validated_out_of_time():
+    """States the data limit as a fact rather than leaving it to surface mid-build.
+
+    The persistence panel is indexed by entry year with features a year earlier, so its
+    embargo is one year longer, and four cohorts leave no training cohort before the test
+    year. The validation must refuse rather than quietly report a leaking split.
+    """
+    panel = _panel(PERSISTENCE_COHORTS_202601)
+    embargo = required_embargo_years(feature_lag_years=1)
+    assert rolling_temporal_validation(panel, "y", embargo_years=embargo) == []
+    with pytest.raises(ValueError, match="Insufficient cohort variation"):
+        temporal_validate_and_refit(panel, "y", embargo_years=embargo)
+
+
+# --- Bootstrap interval for the holdout AUC, resampled by hs6 x destination pair ---------
+
+def test_holdout_auc_carries_a_pair_bootstrap_interval():
+    panel = _panel(ENTRY_COHORTS_202601)
+    rep = rolling_temporal_validation(panel, "y")[0]
+    assert rep.auc_ci_low is not None and rep.auc_ci_high is not None
+    assert rep.auc_ci_low < rep.auc_ci_high
+    assert rep.auc_ci_low <= rep.auc <= rep.auc_ci_high
+    assert rep.auc_ci_level == 0.95
+    assert "pairs" in rep.auc_ci_method
+
+
+def test_bootstrap_resamples_pairs_not_rows():
+    """Repeating every pair's rows adds no information, so the interval must not narrow.
+
+    A row-level bootstrap would treat the copies as independent observations and report
+    an interval roughly 1/sqrt(k) as wide.
+    """
+    rng = np.random.default_rng(1)
+    n = 300
+    y = rng.integers(0, 2, size=n)
+    p = np.clip(0.5 + 0.15 * (y - 0.5) + rng.normal(scale=0.25, size=n), 0, 1)
+    groups = np.arange(n)
+    once = pair_bootstrap_auc_ci(y, p, groups, n_boot=400, seed=7)
+    k = 8
+    many = pair_bootstrap_auc_ci(np.tile(y, k), np.tile(p, k), np.tile(groups, k),
+                                 n_boot=400, seed=7)
+    width_once = once["auc_ci_high"] - once["auc_ci_low"]
+    width_many = many["auc_ci_high"] - many["auc_ci_low"]
+    assert width_many == pytest.approx(width_once, rel=1e-9)
+
+
+def test_bootstrap_declines_when_the_auc_is_undefined():
+    out = pair_bootstrap_auc_ci(np.ones(20, dtype=int), np.linspace(0, 1, 20), np.arange(20))
+    assert out["auc_ci_low"] is None and out["auc_ci_high"] is None

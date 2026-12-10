@@ -13,9 +13,21 @@ from beod.export_formats import export_public, build_duckdb
 from beod.training import make_transition_panel, make_selection_panel
 from beod.models import (
     FEATURES, temporal_validate_and_refit, score_model, save_model, save_reports,
-    feature_ablation,
+    feature_ablation, required_embargo_years,
 )
 from beod.selection import estimate_selection, report_dict
+
+
+def _cohort_limit(panel,rolling,horizon,embargo,years):
+    """A plain statement of how few cohorts the source years allow, for the report."""
+    cohorts=sorted(int(y) for y in panel['year'].dropna().unique())
+    return (
+        f"Source years {min(years)}-{max(years)} with a five-year growth lookback and a "
+        f"{horizon}-year outcome window yield {len(cohorts)} usable cohorts ({cohorts}). "
+        f"With a {embargo}-year embargo and at least two training cohorts this leaves "
+        f"{len(rolling)} out-of-time holdout(s). The holdout figures therefore rest on "
+        "very few test years: the bootstrap interval shows sampling error across "
+        "hs6 x destination pairs within the test year, not variation across years.")
 
 
 def main():
@@ -24,8 +36,17 @@ def main():
     thr=cfg['thresholds']
     val=cfg.get('validation') or {}
     defl=cfg.get('deflation') or {}
-    embargo=int(val.get('embargo_years',3))
     horizon=int(val.get('outcome_horizon_years',3))
+    # The embargo is derived from the outcome horizon, never configured: every training
+    # label must have resolved by the test cohort's feature year. Entry features are
+    # observed in the cohort year; persistence features one year before it, which costs
+    # the persistence split one further year. See models.required_embargo_years.
+    if 'embargo_years' in val:
+        raise SystemExit(
+            'config/build.yml sets validation.embargo_years, which is no longer a free '
+            'parameter: it is derived from outcome_horizon_years. Remove the key.')
+    entry_embargo=required_embargo_years(horizon,feature_lag_years=0)
+    persistence_embargo=required_embargo_years(horizon,feature_lag_years=1)
     persistence_min=int(val.get('persistence_min_years',2))
 
     raw=ROOT/'data'/'raw'/f"BACI_HS12_V{p['baci_version']}.zip"
@@ -77,12 +98,15 @@ def main():
     reports={}
     if len(entry_panel)>=thr['min_model_observations'] and entry_panel['entry_within_3y'].nunique()==2:
         entry_model,latest_rep,rolling,pair_blocked=temporal_validate_and_refit(
-            entry_panel,'entry_within_3y',embargo_years=embargo)
+            entry_panel,'entry_within_3y',embargo_years=entry_embargo)
         reports['entry_probability_3y']={
+            'cohort_limit':_cohort_limit(entry_panel,rolling,horizon,entry_embargo,p['years']),
             'feature_timing':f'features observed at cohort year y; outcome is entry in y+1..y+{horizon}',
             'validation_design':(
-                f'rolling out-of-time with a {embargo}-year embargo so training labels cannot '
-                'resolve inside the test period; the pair-blocked holdout splits on '
+                f'rolling out-of-time with a {entry_embargo}-year embargo (outcome horizon minus '
+                'one), so every training label has resolved by the test cohort\'s feature '
+                'year; the holdout AUC carries a bootstrap interval resampled by '
+                'hs6 x destination pair; the pair-blocked holdout splits on '
                 'hs6 x destination so no relationship appears on both sides'),
             'thresholds':('entry and market-size cut-offs are expressed in base-year prices and '
                           'converted to each cohort year using the BACI unit-value index'
@@ -90,7 +114,7 @@ def main():
             'latest_holdout':latest_rep,
             'rolling_holdouts':rolling,
             'pair_blocked_holdout':pair_blocked,
-            'feature_ablation':feature_ablation(entry_panel,'entry_within_3y',embargo_years=embargo),
+            'feature_ablation':feature_ablation(entry_panel,'entry_within_3y',embargo_years=entry_embargo),
         }
         save_model(entry_model,model_dir/'entry_probability_3y.pkl')
         snap['entry_probability_3y']=score_model(entry_model,snap)
@@ -100,7 +124,7 @@ def main():
 
     if len(survival_panel)>=max(100,thr['min_model_observations']//5) and survival_panel['active_after_3y'].nunique()==2:
         surv_model,latest_rep,rolling,pair_blocked=temporal_validate_and_refit(
-            survival_panel,'active_after_3y',embargo_years=embargo)
+            survival_panel,'active_after_3y',embargo_years=persistence_embargo)
         # The selection diagnostic runs on the unselected frame: every market eligible to
         # enter at y, not only those that did.
         exclusion=val.get('selection_exclusion') or []
@@ -114,11 +138,16 @@ def main():
             'feature_timing':('features observed at y-1, before the new entry at y; outcome is '
                               f'at least {persistence_min} of the {horizon} years y+1..y+{horizon} '
                               'at or above the entry threshold'),
-            'validation_design':f'rolling out-of-time with a {embargo}-year embargo; pair-blocked holdout on hs6 x destination',
+            'cohort_limit':_cohort_limit(survival_panel,rolling,horizon,persistence_embargo,p['years']),
+            'validation_design':(
+                f'rolling out-of-time with a {persistence_embargo}-year embargo on the entry year '
+                '(outcome horizon minus one, plus one because features are observed the year '
+                'before entry); bootstrap interval resampled by hs6 x destination pair; '
+                'pair-blocked holdout on hs6 x destination'),
             'latest_holdout':latest_rep,
             'rolling_holdouts':rolling,
             'pair_blocked_holdout':pair_blocked,
-            'feature_ablation':feature_ablation(survival_panel,'active_after_3y',embargo_years=embargo),
+            'feature_ablation':feature_ablation(survival_panel,'active_after_3y',embargo_years=persistence_embargo),
             'selection':report_dict(selection_report),
         }
         print('selection diagnostic:',selection_report.interpretation)
