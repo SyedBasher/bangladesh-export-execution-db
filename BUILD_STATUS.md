@@ -72,3 +72,24 @@ preceding, stopped run. The BACI archive downloaded from CEPII without refusal.
 
 No stage failed for a code reason, so no fix was needed during the run. The output has not
 yet been checked as economics; that is the next step, and nothing is published until it is.
+
+## Phase 3 — checks of the first build, and the fixes they led to
+
+Every diagnostic script and its output is in `logs/phase3/` (local, not committed).
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | Selection model fitted on the full selection frame (661,684 rows) by default. A weighted subsample (inverse sampling rate) and the old unweighted subsample are reported alongside. LR test of rho = 0 is the headline inference; Wald SE kept but marked not for inference; rho labelled weakly identified without an exclusion restriction. | The old design subsampled non-entrants without weights (choice-based sampling). It made rho look significant: LR p = 0.035 unweighted against p = 0.121 on the full frame. | 4 tests in `tests/test_selection_and_ablation.py`. |
+| 2026-12-11 | BACI code 490 ("Other Asia, nes", ISO S19) mapped to ISO3 `TWN`. | Its imports track the WTO's Chinese Taipei series within 3-6% in 2013-2021. 2012 is contaminated by about USD 277bn of Saudi and UAE crude assigned to 490; documented in `docs/data_dictionary.md`. | Assertion added to `tests/test_pipeline_smoke.py::test_mini_pipeline`. |
+| 2026-12-11 | QA reads the attractiveness components from the private snapshot, and warns if the weight-sensitivity check cannot run. | The check had silently returned `components_missing` because the components are, correctly, not public. | `tests/test_pipeline_smoke.py::test_qa_reads_attractiveness_components_from_the_private_snapshot`. |
+| 2026-12-11 | Training panels sorted on `year, hs6, destination_code`. | DuckDB row order changes between runs; the calibrated models assign folds by row position, so identical data gave different results (persistence calibration intercept 0.64 vs 0.67). After the fix the two builds' panels give identical holdout results. | `tests/test_training.py::test_panels_come_back_in_a_fixed_key_order`. |
+| 2026-12-11 | `.gitignore` excludes `data/public/*.dta, *.duckdb, *.parquet, *.csv.gz`. | They go out as GitHub Release assets; the screening `.dta` is 132 MB, over GitHub's 100 MB file limit. | Checked with `git check-ignore`. |
+
+Runs: `logs/build_20261210T194915Z.log` (after the first four fixes) and
+`logs/build_20261210T200243Z.log` (after the ordering fix; this is the current output).
+All required stages passed in both; QA passed with one warning, the persistence calibration
+intercept of 0.64.
+
+Remaining reproducibility limit: DuckDB sums in parallel, so aggregates can differ between
+runs in the last floating-point bits (at most 4e-11 relative in the panels). This did not
+change any reported figure once the panels were sorted.
