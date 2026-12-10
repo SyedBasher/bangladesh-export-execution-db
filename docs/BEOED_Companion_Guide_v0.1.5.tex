@@ -1,6 +1,9 @@
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=0.9in]{geometry}
-\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath,amssymb}
+% newtx gives the intended Times-like setting. Fall back gracefully so the document
+% also builds on a minimal TeX installation (and in CI) rather than failing outright.
+\IfFileExists{newtxtext.sty}{\usepackage{newtxtext,newtxmath}}{\usepackage{mathptmx}}
 \usepackage{microtype}
 \usepackage{booktabs,tabularx,array}
 \usepackage{enumitem}
@@ -13,7 +16,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
-\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small BEOED Companion Guide}\fancyhead[R]{\small build v0.1--v0.4}\fancyfoot[C]{\thepage}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small BEOED Companion Guide}\fancyhead[R]{\small release v0.1.5}\fancyfoot[C]{\thepage}
 \setlength{\headheight}{14pt}
 \titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
@@ -21,7 +24,7 @@
 \begin{center}
 {\LARGE\bfseries Bangladesh Export Opportunity \& Execution Database}\\[3pt]
 {\large Companion Guide: Data Architecture, Navigation, Methodology and Interpretation}\\[6pt]
-{\small Build guide v0.1--v0.4 -- 3 September 2026}
+{\small Build guide v0.1--v0.4 -- release v0.1.5 -- 10 September 2026}
 \end{center}
 \vspace{4pt}\hrule\vspace{8pt}
 
@@ -41,8 +44,8 @@ The first public research edition is intentionally separated from an internal ex
 Layer & Main contents & Distribution \\
 \midrule
 Source/derived layer & BACI product--destination flows, market size, Bangladesh exports, supplier structure, growth & Public research edition \\
-Manufactured descriptive layer & Bangladesh share, product experience, destination familiarity, market attractiveness, readiness & Public research edition \\
-Execution model layer & Entry and survival probabilities, calibration metrics, diagnostic flags, confidence grades & Internal / licensed \\
+Manufactured descriptive layer & Bangladesh share, product experience, destination familiarity, market attractiveness, trade familiarity & Public research edition \\
+Execution model layer & Entry and persistence probabilities, calibration metrics, selection diagnostics, feature ablation, confidence grades & Internal / licensed \\
 Firm capability layer & Firm--product--certification--location--market evidence, tagged observed/inferred/unknown & Internal / commissioned \\
 Scenario layer & Constraint-removal scenarios, tariff shocks, market-entry diagnostics, domestic-value-capture extensions & Commissioned \\
 \bottomrule
@@ -88,31 +91,58 @@ MA = 0.50\,P(\log \text{market size}) + 0.30\,P(\text{5-year market growth}) + 0
 \]
 where $P(\cdot)$ denotes the percentile rank within the eligible product--market universe. It is a screening statistic, not a forecast and not a substitute for ITC's Export Potential methodology.
 
-\subsection{Readiness}
+\subsection{Trade familiarity}
 \[
-R = 0.60\,\text{product experience}+0.40\,\text{destination familiarity}.
+TFI = 0.60\,\text{product experience}+0.40\,\text{destination familiarity}.
 \]
-Product experience combines Bangladesh's export scale in the HS6 line with the number of destinations already served. Destination familiarity is based on Bangladesh's broader export relationship with that market. Both are proxies for observed trade experience, not measures of plant-level production capacity.
+Product experience combines Bangladesh's export scale in the HS6 line with the number of destinations already served. Destination familiarity is based on Bangladesh's broader export relationship with that market. Both are proxies for observed trade experience, not measures of plant-level production capacity. The earlier name \emph{readiness} was retired in v0.1.2 for precisely that reason: trade history establishes neither machinery, certification, input availability, firm scale, finance nor buyer qualification.
+
+The weights above are a judgement rather than an estimate. Every release therefore records, in \texttt{models/qa\_report.json}, the Spearman rank correlation between the published ordering and the ordering produced by alternative weightings, so that a reader can see whether the ranking is an artefact of the chosen weights.
 
 \subsection{Diagnostic flags}
 Initial flags include declining market, high supplier concentration, low destination familiarity, low product experience and already-high Bangladesh market share. Later versions can add tariff disadvantage, distance/trade cost, NTM/certification intensity and unit-value position. Flags are symptoms to investigate; they are not causal findings.
 
-\section{Entry, survival and execution models}
+\section{Prices and real thresholds}
+Every value in BACI is nominal. Pooling cohorts from 2012 to 2024 without a deflator confounds price and volume in the growth term and makes a fixed US\$100{,}000 entry threshold a materially different event at each end of the panel. From v0.1.5 the build computes a chained Fisher index of world unit values from the same archive, so a release remains reproducible from one pinned source:
+\[
+u_{pt}=\frac{V_{pt}}{Q_{pt}},\qquad
+L_t=\sum_p w_{p,t-1}\frac{u_{pt}}{u_{p,t-1}},\qquad
+P_t=\left[\sum_p w_{pt}\frac{u_{p,t-1}}{u_{pt}}\right]^{-1},\qquad
+F_t=\sqrt{L_tP_t}.
+\]
+Thresholds are expressed in base-year prices and converted to each year's nominal equivalent; growth entering the models is real. BACI quantity units are heterogeneous and are missing for part of world trade, so a unit value is not a price: the index is built only from lines whose quantity coverage exceeds a stated share, extreme year-on-year ratios are trimmed, and the coverage statistics travel with the index. An external series in \texttt{data/external/deflator.csv} overrides it.
+
+\section{Entry, persistence and execution models}
 The first genuinely proprietary layer is historical transition modelling.
 
 For each year $t$, define a product--destination observation as \emph{not entered} when Bangladesh exports remain below a stated threshold, initially US\$100,000. The entry outcome asks whether the relationship crosses that threshold within $t+1$ to $t+3$.
 
-The baseline model uses only information available at $t$: market size, five-year market growth, supplier HHI, top-supplier share, destination familiarity and product experience. The initial estimator is a regularised logit with probability calibration. Validation is strictly out of time; a model trained on earlier years is evaluated on later vintages. ROC-AUC, Brier score and calibration plots are reported before any probability is externally used.
+The baseline model uses only information available at $t$: market size, five-year market growth, supplier HHI, top-supplier share, destination familiarity and product experience. The initial estimator is a regularised logit with probability calibration. Validation is out of time, and the training cohorts are separated from the test cohort by an embargo equal to the full outcome horizon: a cohort observed at $t$ carries a label that only resolves at $t+3$, so training on every cohort up to $t_{\text{test}}-1$ would fit the model on outcomes drawn from the test period. Because the same HS6$\times$destination pair recurs across cohorts, each model is additionally validated on a pair-blocked split that assigns whole product-market relationships to one side or the other. The gap between the two figures measures how much of the apparent performance is relationship-specific memory. ROC-AUC, PR-AUC, Brier skill and calibration diagnostics are reported before any probability is externally used, and any external claim should quote the pair-blocked number.
 
-A second model is estimated among actual new entries:
+A second model is estimated among actual new entries. Persistence is measured over the same window entry uses -- at least $k$ of the years $t+1\ldots t+3$ at or above the threshold, with $k=2$ by default -- rather than at the endpoint alone, so that the two outcomes are symmetric:
 \[
-P(\text{active after 3 years}\mid\text{entry},X).
+P(\text{persists}\mid\text{entry},X).
 \]
 The private execution measure is then
 \[
-P(\text{entry within 3 years})\times P(\text{survival after entry}).
+\text{durable entry score}=P(\text{entry within 3 years})\times P(\text{persists}\mid\text{entry}).
 \]
 This is a predictive diagnostic. It must never be described as the causal effect of a policy or investment.
+
+\subsection{Selection between the two equations}
+The persistence equation is estimated on realised entrants and then scored for markets Bangladesh has never entered. Writing the two latent equations,
+\[
+y_1^{*}=x'b+u_1,\quad d=\mathbf{1}\{y_1^{*}>0\};\qquad
+y_2^{*}=x'g+u_2 \text{ observed only if } d=1,
+\]
+with $(u_1,u_2)$ standard bivariate normal with correlation $\rho$, estimating $g$ on the selected sample is consistent only when
+\[
+E[u_2\mid u_1>-x'b,\;x]=0,\qquad\text{which holds when }\rho=0.
+\]
+There is no reason to assume that: whatever unobserved capability or buyer relationship carries a product-market over the threshold plausibly also keeps it there. From v0.1.5 the build estimates $\rho$ rather than assuming it away, by maximum likelihood on the full bivariate probit, and reports a likelihood-ratio test of $\rho=0$ alongside a two-step inverse-Mills diagnostic. When both equations carry the same regressors, $\rho$ is identified only through functional form and is biased upward by roughly $0.1$ in simulation; the release records whether an exclusion restriction was imposed, and a small positive $\rho$ without one should be read as no detectable selection rather than as a point estimate.
+
+\subsection{How much of this is gravity?}
+The feature set contains two destination-level variables that describe how much Bangladesh already trades with a market. It is possible that most of the model's discrimination comes from incumbency rather than from anything that deserves the name execution capability. Each release therefore reports an ablation: the holdout AUC with each block of features removed, and with each block used alone. If the destination block alone reproduces most of the full model's lift, the honest description of the product is narrower than ``execution probability'', and the claim should be narrowed with it.
 
 \section{The populated firm-capability seed and what it does not yet know}
 The present package contains a populated seed of \textbf{28 EPB-registered firms and 104 observed firm--product links} covering initial examples in apparel, leather/footwear, jute, bicycles, plastics, pharmaceuticals and ceramics. Company/factory data and public HS registrations are retained; individual contact names, phone numbers and personal e-mail addresses are excluded from the public registry.\par
@@ -122,18 +152,18 @@ An EPB registration is evidence that a firm is publicly associated with a produc
 This is a feature, not a defect, if handled honestly. A client-specific engagement can combine the BEOED historical infrastructure with private information on machinery, capacity, certifications, inputs and margins. The proprietary data product therefore becomes more useful when paired with the client's own execution data.
 
 \section{Release ladder now implemented}
-\textbf{v0.1 -- trade/execution core.} The pipeline constructs the HS6--destination history, supplier structure and Bangladesh experience variables, historical three-year entry cohorts and conditional survival cohorts. The latest eligible cohort is held out for out-of-time validation; AUC, Brier score and event rates are saved before the final model is refit on all historically observable cohorts.
+\textbf{v0.1 -- trade/execution core.} The pipeline constructs the HS6--destination history, supplier structure and Bangladesh experience variables, historical three-year entry cohorts and conditional persistence cohorts. The latest eligible cohort is held out for out-of-time validation; AUC, Brier score and event rates are saved before the final model is refit on all historically observable cohorts.
 
 \textbf{v0.2 -- complexity/product-space layer.} The latest BACI country--product matrix is retained long enough to calculate Balassa RCA and replicate ECI/PCI from the normalized binary RCA matrix. Bangladesh density for each HS6 line is computed from co-export proximity. These are established research concepts rather than proprietary scores and should be independently cross-checked before external release. Optional adapters are already defined for tariffs and gravity/trade-cost variables.
 
 \textbf{v0.3 -- firm capability registry.} The initial seed described above is populated and distributed in CSV, Stata and an Excel explorer. The production schema supports systematic expansion without changing the unit of observation.
 
-\textbf{v0.4 -- domestic value capture.} The calculation engine and source template are implemented, but no value-added priors are fabricated. A documented input--output, SAM or TiVA-based mapping must be supplied first. Initial mappings are explicitly sector priors, not firm-specific estimates.
+\textbf{v0.4 -- domestic value capture.} The calculation engine and source template are implemented, but no value-added priors are fabricated. A documented input--output, SAM or TiVA-based mapping must be supplied first. Initial mappings are explicitly sector priors, not firm-specific estimates. Two quantities are produced and they answer different questions: applying the prior to current exports describes domestic value in flows Bangladesh already has, while applying it to a stated counterfactual increase in destination-market share describes what would be captured domestically if the market were entered at that scale. The second is what an opportunity database is actually asked, and it is reported as a scenario with its assumed share attached, never as a forecast.
 
 \section{How users should navigate the release}
-A user asking ``Where should Bangladesh look next?'' should begin with the public snapshot and filter for sufficiently large markets. The next filters depend on the question: market growth, supplier openness, low Bangladesh share, and readiness. The result is a shortlist for investigation, not a recommendation.
+A user asking ``Where should Bangladesh look next?'' should begin with the public snapshot and filter for sufficiently large markets. The next filters depend on the question: market growth, supplier openness, low Bangladesh share, and trade familiarity. The result is a shortlist for investigation, not a recommendation.
 
-A commissioned analysis can then open the private layer: entry probability, survival probability, diagnostic flags, sensitivity to thresholds, competitor dynamics, tariffs and product-space measures. Firm-specific work adds private capability data before an actionable recommendation is made.
+A commissioned analysis can then open the private layer: entry probability, persistence probability, selection and ablation diagnostics, diagnostic flags, sensitivity to thresholds, competitor dynamics, tariffs and product-space measures. Firm-specific work adds private capability data before an actionable recommendation is made.
 
 \section{Release discipline}
 Every release should preserve the source vintage, HS revision, build date, code commit, thresholds and model specification. Material revisions receive a new semantic version. Historical public releases should not be silently replaced, because the database will eventually become more valuable precisely because it records what the system said \emph{before} subsequent export outcomes were observed.

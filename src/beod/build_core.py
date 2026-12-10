@@ -6,6 +6,7 @@ import duckdb
 import pandas as pd
 import numpy as np
 
+from .deflation import nominal_threshold, to_real
 from .features import (
     safe_cagr,
     add_experience_features,
@@ -182,6 +183,20 @@ def build_annual_aggregates(zip_path: Path, work_dir: Path, out_dir: Path,
                     GROUP BY 1,2
                 ) TO '{ydir / 'bd_destination.parquet'}' (FORMAT PARQUET, COMPRESSION ZSTD);
             """)
+            # World value and quantity by product, needed to build the unit-value price
+            # index in deflation.py. Quantity is summed only over flows that report one,
+            # and the reporting share is carried so the index can exclude products whose
+            # quantity coverage is too thin to give a meaningful unit value.
+            con.execute(f"""
+                COPY (
+                    SELECT year, hs6,
+                           SUM(value_usd) AS world_value_usd,
+                           SUM(CASE WHEN quantity > 0 THEN quantity END) AS world_quantity,
+                           SUM(CASE WHEN quantity > 0 THEN value_usd END) AS world_value_with_qty_usd
+                    FROM raw
+                    GROUP BY 1,2
+                ) TO '{ydir / 'world_product.parquet'}' (FORMAT PARQUET, COMPRESSION ZSTD);
+            """)
             if year == max(years):
                 con.execute(f"""
                     COPY (
@@ -197,7 +212,19 @@ def build_annual_aggregates(zip_path: Path, work_dir: Path, out_dir: Path,
 def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024,
                           base_year: int = 2019, min_market_usd: float = 5_000_000,
                           growth_base_min_usd: float = 1_000_000,
-                          metadata_dir: Path | None = None):
+                          metadata_dir: Path | None = None,
+                          price_index: dict[int, float] | None = None,
+                          entry_usd: float = 100_000):
+    """Build the latest-year product-market snapshot.
+
+    ``min_market_usd``, ``growth_base_min_usd`` and ``entry_usd`` are expressed in
+    base-year prices when a price index is supplied, and converted to the nominal
+    equivalent at each relevant year, so a threshold means the same thing here as it does
+    in the training panels.
+    """
+    idx_latest = price_index.get(latest_year) if price_index else None
+    idx_base = price_index.get(base_year) if price_index else None
+    market_cut = nominal_threshold(min_market_usd, idx_latest)
     con = duckdb.connect()
     ly = agg_dir / f"year={latest_year}"
     by = agg_dir / f"year={base_year}"
@@ -215,7 +242,7 @@ def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024
         LEFT JOIN read_parquet('{ly / 'bd_flows.parquet'}') b USING(year,hs6,destination_code)
         LEFT JOIN read_parquet('{ly / 'bd_product.parquet'}') p USING(year,hs6)
         LEFT JOIN read_parquet('{ly / 'bd_destination.parquet'}') d USING(year,destination_code)
-        WHERE m.destination_market_usd >= {min_market_usd}
+        WHERE m.destination_market_usd >= {market_cut}
       ), base AS (
         SELECT hs6,destination_code,destination_market_usd AS market_base_usd_5y
         FROM read_parquet('{by / 'market_structure.parquet'}')
@@ -256,11 +283,27 @@ def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024
     df = add_experience_features(df)
     df = add_absolute_model_features(df)
     df["log_market_usd"] = np.log1p(df["destination_market_usd"])
-    # The predictive layer is scored on the same growth construction it was fitted on.
+    # The predictive layer is scored on the same growth construction it was fitted on,
+    # including the deflation, or the model sees values from outside its fitted support.
     df = add_model_growth_feature(
         df, base_col="market_base_usd_5y", years=latest_year-base_year,
         min_base_usd=growth_base_min_usd,
+        base_price_index=idx_base, current_price_index=idx_latest,
     )
+    # Real counterparts of the published nominal values, in base-year prices. The nominal
+    # columns are kept because that is what BACI reports and what users expect to
+    # reconcile against; the real ones are what any cross-year comparison should use.
+    if idx_latest is not None:
+        for col in ["destination_market_usd", "bd_exports_to_destination_usd",
+                    "bd_product_exports_usd", "bd_product_imports_usd"]:
+            df[col.replace("_usd", "_real_usd")] = to_real(
+                pd.to_numeric(df[col], errors="coerce"), idx_latest)
+        df["price_index"] = float(idx_latest)
+    df["entry_threshold_usd"] = nominal_threshold(entry_usd, idx_latest)
+    df["market_threshold_usd"] = market_cut
+    df["market_cagr_5y_real"] = df.get(
+        "market_cagr_5y_model",
+        pd.Series(np.nan, index=df.index, dtype=float))
     df = add_transparent_indices(df, base_col="market_base_usd_5y", growth_base_min_usd=growth_base_min_usd)
     df["diagnostic_flags"] = df.apply(diagnostic_flags, axis=1)
     if metadata_dir is not None:

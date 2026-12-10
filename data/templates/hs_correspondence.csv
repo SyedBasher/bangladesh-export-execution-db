@@ -1,0 +1,2 @@
+from_nomenclature,from_hs6,to_nomenclature,to_hs6,source
+EXAMPLE_ONLY,000000,HS2012,000000,"TEMPLATE ROW - NOT DATA. Supply WCO or UN Statistics Division correspondence tables. Only codes whose correspondence is one-to-one in both directions are carried across a revision boundary; everything else is dropped with a reason."

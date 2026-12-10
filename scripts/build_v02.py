@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
+import numpy as np
 import pandas as pd
 from beod.config import load_config
 from beod.enrichments import add_v02_enrichments
@@ -31,7 +32,9 @@ keep=['hs6','pci','pci_rank','pci_percentile','density_bd','density_bd_percentil
 y=x.merge(pdprod[keep],on='hs6',how='left',validate='many_to_one')
 y=add_v02_enrichments(y,ROOT/'data/external')
 y=add_capability_screen(y)
-y['product_space_status']=y['pci'].notna().map({True:'derived_from_BACI_202601',False:'missing'})
+# Internal provenance for the complexity layer. The enrichment layer reports separately
+# on any optional external product-space file via product_space_external_status.
+y['product_space_status']=np.where(y['pci'].notna(),'derived_from_BACI_202601','missing')
 out=ROOT/'data/private/product_market_v02.parquet'
 y.to_parquet(out,index=False,compression='zstd')
 export_public_v02(y,ROOT/'data/public',cfg['public_release']['max_sample_rows'])

@@ -1,0 +1,117 @@
+import numpy as np
+import pandas as pd
+import pytest
+from scipy.optimize import approx_fprime
+from scipy.stats import multivariate_normal
+
+from beod.selection import (
+    bivariate_normal_cdf, heckman_probit_nll, estimate_selection,
+)
+from beod.models import FEATURES, FEATURE_BLOCKS, feature_ablation
+
+
+def test_bivariate_cdf_matches_scipy():
+    rng = np.random.default_rng(0)
+    for rho in (-0.7, -0.2, 0.0, 0.35, 0.8):
+        a, b = rng.normal(size=5), rng.normal(size=5)
+        mine = bivariate_normal_cdf(a, b, rho)
+        ref = np.array([
+            multivariate_normal(mean=[0, 0], cov=[[1, rho], [rho, 1]]).cdf([ai, bi])
+            for ai, bi in zip(a, b)
+        ])
+        assert np.abs(mine - ref).max() < 1e-10
+
+
+def test_analytic_gradient_matches_finite_differences():
+    rng = np.random.default_rng(5)
+    n = 500
+    xs = np.column_stack([np.ones(n), rng.normal(size=(n, 3))])
+    xo = np.column_stack([np.ones(n), rng.normal(size=(n, 2))])
+    d = (xs @ np.array([0.3, 0.9, 0.5, 0.1]) + rng.normal(size=n) > 0).astype(int)
+    y = np.where(d == 1, (xo @ np.array([-0.2, 0.6, -0.7]) + rng.normal(size=n) > 0).astype(float), np.nan)
+    obs = d == 1
+    f = lambda t: heckman_probit_nll(t, xs, d, y, obs, xo)[0]
+    g = lambda t: heckman_probit_nll(t, xs, d, y, obs, xo)[1]
+    for _ in range(3):
+        t0 = rng.normal(scale=0.4, size=xs.shape[1] + xo.shape[1] + 1)
+        num = approx_fprime(t0, f, 1e-6)
+        rel = np.abs(num - g(t0)).max() / max(1.0, np.abs(num).max())
+        assert rel < 1e-5
+
+
+def _simulate(true_rho, n=40_000, seed=1):
+    r = np.random.default_rng(seed)
+    x = r.normal(size=(n, 3))
+    u = r.multivariate_normal([0, 0], [[1, true_rho], [true_rho, 1]], size=n)
+    d = (0.30 + x @ np.array([0.9, 0.5, 0.0]) + u[:, 0] > 0).astype(int)
+    y = np.where(d == 1, (-0.20 + x @ np.array([0.6, 0.0, -0.7]) + u[:, 1] > 0).astype(float), np.nan)
+    return pd.DataFrame({'x1': x[:, 0], 'x2': x[:, 1], 'x3': x[:, 2],
+                         'entered_at_y': d, 'persisted': y})
+
+
+def test_recovers_a_known_positive_rho():
+    df = _simulate(0.5)
+    rep = estimate_selection(df, ['x1', 'x2'], ['x1', 'x3'], max_ml_rows=len(df))
+    assert rep.rho == pytest.approx(0.5, abs=0.06)
+    assert rep.lr_p_value_rho_zero < 0.01
+    assert rep.exclusion_restriction == ['x2']
+
+
+def test_recovers_a_known_negative_rho():
+    df = _simulate(-0.4)
+    rep = estimate_selection(df, ['x1', 'x2'], ['x1', 'x3'], max_ml_rows=len(df))
+    assert rep.rho == pytest.approx(-0.4, abs=0.06)
+    assert rep.lr_p_value_rho_zero < 0.01
+
+
+def test_no_false_positive_when_rho_is_zero():
+    df = _simulate(0.0)
+    rep = estimate_selection(df, ['x1', 'x2'], ['x1', 'x3'], max_ml_rows=len(df))
+    assert abs(rep.rho) < 0.10
+    assert rep.lr_p_value_rho_zero > 0.01
+
+
+def test_missing_exclusion_restriction_is_flagged_in_the_report():
+    """Identification off functional form alone must be stated, not left for the reader."""
+    df = _simulate(0.0)
+    rep = estimate_selection(df, ['x1', 'x2', 'x3'], max_ml_rows=len(df))
+    assert rep.exclusion_restriction == []
+    assert 'No exclusion restriction' in rep.identification
+
+
+def _ablation_panel(n_per_year=500, seed=3):
+    rng = np.random.default_rng(seed)
+    frames = []
+    for year in range(2012, 2023):
+        n = n_per_year
+        dest = rng.normal(size=n)
+        rest = {f: rng.normal(size=n) for f in FEATURES}
+        # The destination block carries all the signal by construction.
+        rest['destination_familiarity'] = dest
+        rest['log_destination_exports_usd'] = dest + rng.normal(scale=0.3, size=n)
+        frames.append(pd.DataFrame({
+            'year': year,
+            'hs6': [f'{i%40:06d}' for i in range(n)],
+            'destination_code': [i % 15 for i in range(n)],
+            **rest,
+            'y': (dest + rng.normal(scale=0.5, size=n) > 0.5).astype(int),
+        }))
+    return pd.concat(frames, ignore_index=True)
+
+
+def test_ablation_identifies_which_block_carries_the_signal():
+    panel = _ablation_panel()
+    out = feature_ablation(panel, 'y', embargo_years=3)
+    assert out['status'] == 'ok'
+    share = out['block_only_share_of_full_lift']
+    assert share['destination_gravity'] > 0.8
+    assert share['destination_gravity'] > share['product_capability']
+    # Dropping the block that carries the signal should cost more than dropping the others.
+    loo = out['leave_one_out_auc']
+    assert loo['destination_gravity'] < loo['product_capability']
+
+
+def test_ablation_reports_insufficient_cohorts_rather_than_failing():
+    panel = _ablation_panel()
+    panel = panel[panel['year'] < 2015]
+    assert feature_ablation(panel, 'y', embargo_years=3)['status'] == 'insufficient_cohorts'

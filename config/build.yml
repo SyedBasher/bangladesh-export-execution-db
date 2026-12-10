@@ -1,7 +1,7 @@
 project:
   name: Bangladesh Export Opportunity & Execution Database
   short_name: BEOED
-  release: v0.1.4
+  release: v0.2.2
   hs_revision: HS12
   baci_version: "202601"
   years: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
@@ -15,6 +15,18 @@ thresholds:
   active_product_min_usd: 100000
   min_model_observations: 500
 
+deflation:
+  # A chained Fisher index of world unit values, computed from the same BACI archive the
+  # rest of the build uses, so a release stays reproducible from one pinned source. Set
+  # enabled: false to return to nominal thresholds and nominal growth. An external series
+  # in data/external/deflator.csv (columns: year, price_index) overrides it.
+  enabled: true
+  base_year: 2012
+  trim_low: 0.25
+  trim_high: 4.0
+  min_quantity_coverage: 0.60
+  min_products: 100
+
 product_space:
   # Economies below these thresholds are excluded from ECI/PCI estimation only; every
   # product is retained, so screening coverage is unchanged. See docs/methodology.md.
@@ -25,12 +37,27 @@ validation:
   # Cohort labels resolve three years out, so the test cohort is separated from the
   # training cohorts by this many years.
   embargo_years: 3
+  outcome_horizon_years: 3
+  # Persistence counts as at least this many of the horizon years at or above the entry
+  # threshold, rather than the endpoint year alone, which makes it symmetric with entry.
+  persistence_min_years: 2
+  # Variables entering the entry equation but excluded from the persistence equation.
+  # Without at least one, rho in the selection model is identified off functional form
+  # alone and is biased upward by roughly 0.1 in simulation. Leave empty only if no
+  # defensible exclusion exists, and read a small rho as uninformative when it is.
+  selection_exclusion: []
+  selection_max_rows: 200000
   # Thresholds the release QA gate enforces. Re-calibrate these against the first
   # embargoed, pair-blocked run rather than carrying the pre-embargo numbers forward.
   entry_min_auc: 0.80
   entry_min_lift: 5.0
   persistence_min_auc: 0.60
   persistence_min_lift: 1.20
+
+value_capture:
+  # See config/value_capture.yml for the source rules. This share drives the incremental
+  # scenario in scripts/build_v04.py.
+  benchmark_destination_share: 0.01
 
 public_release:
   include_model_probabilities: false

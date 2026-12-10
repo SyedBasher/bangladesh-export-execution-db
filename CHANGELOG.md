@@ -1,5 +1,152 @@
 # Changelog
 
+## v0.2.2 — duty-expression parsing and extract normalisation
+
+The step between downloading an EU extract and running the reconciliation gate. Both new
+modules exist to stop the same class of error: a number that looks like a duty rate but is
+not one.
+
+- `src/beod/tariffs/duty.py` — parses published duty expressions. `12.00 %` and `Free`
+  become rates; specific (`20.7 EUR / 100 kg`), compound (`6.5 % + 20.7 EUR / 100 kg`) and
+  capped (`12 % MAX 17 EUR / 100 kg`) expressions are refused with
+  `specific_duty_not_ad_valorem`, because converting them needs a unit value the source does
+  not publish. Handles the EU comma decimal. `summarise` reports the share of a schedule
+  that is not purely ad valorem.
+- `src/beod/tariffs/normalise.py` — turns a downloaded extract into the canonical shape,
+  driven by a column map rather than a hardcoded schema, since no two publishers lay their
+  columns out the same way. Resolves origin explicitly (erga omnes to MFN, a named country
+  to that country, a country group to an unresolved beneficiary), rejects quotas and trade
+  remedies as not being ordinary duties, and respects validity dates. Unusable rows are kept
+  with the status that explains them rather than dropped.
+- `scripts/normalise_tariff_extract.py` with `inspect` and `convert`, and `to_benchmark`
+  to emit the extract the reconciliation gate reads.
+- 30 further tests, mostly of refusal.
+
+## v0.2.1 — production retrieval and the reconciliation gate
+
+The pieces that turn the v0.2.0 pilot into something that can be run for real and trusted
+when it is.
+
+- `src/beod/tariffs/fetch.py` — cached, resumable retrieval. Every raw response is archived
+  with its SHA-256 in a manifest before anything parses it, so a released figure traces back
+  to the bytes a publisher served rather than to a parser's reading of them. A key already
+  held is skipped, a 404 is recorded as a finding and not retried, a network failure is
+  picked up next run, and requests are rate limited by default.
+- `src/beod/tariffs/reconcile.py` — the gate that must pass before the extraction is
+  widened. It compares the engine's resolved applicable rates against an independent extract
+  of published duties and returns pass or fail. An empty comparison is explicitly not a
+  pass; rows the engine declined to resolve are reported separately rather than counted as
+  disagreements. `diagnose` offers hints about what a systematic gap is: a constant offset
+  suggests an averaging-basis mismatch, a difference equal to the whole published rate on
+  some products suggests a preference covering part of the subheading.
+- `scripts/fetch_tariffs.py` with `--dry-run`, `--refresh` and a configurable delay;
+  `--reconcile` and `--tolerance` on the pilot, which now exits non-zero on a failed gate.
+- 17 further tests, using a fake session so caching, resumability and provenance are
+  asserted without a network.
+
+**Source finding added to the audit.** EU TARIC is the right second leg — it attaches
+preferential duties to a geographical area, so the rate applicable to an origin is published
+rather than inferred — and the Commission distributes the raw data in Excel through CIRCABC
+with no public bulk API. The EU leg is therefore a periodic manual download feeding the file
+adapter, which is fine for a research vintage and a poor fit for anything described as live.
+
+## v0.2.0 — Trade Access & Tariff Engine (feasibility pilot)
+
+A new analytical layer, not a new product. It measures whether Bangladesh actually has
+favourable access to a product-market and how that compares with the competitors who matter
+there, and joins the existing layers on `hs6 x destination_code x year`. Nothing in the
+trade, product-space, capability, firm or execution layers is duplicated or changed.
+
+**Status: feasibility pilot.** The MFN leg is verified against a live source. The
+preferential leg is not yet obtainable and every measure that depends on it is correctly
+reported as missing. See `docs/tariff_feasibility_audit.md` before drawing any conclusion
+from an output.
+
+- `src/beod/tariffs/schema.py` — official record type, status vocabulary, and the two rules
+  enforced in code: published and derived values never share a column, and unknown treatment
+  produces a missing value with a reason rather than a plausible number.
+- `src/beod/tariffs/sources.py` — UNCTAD TRAINS adapter via the World Bank WITS SDMX API,
+  verified working, with the dimension order confirmed against the published data structure.
+  File adapters for EU Access2Markets, the UK Integrated Online Tariff and national customs,
+  each rejecting an extract that arrives without its scheme, source and retrieval date.
+- `src/beod/tariffs/concordance.py` — HS revision handling that maps only one-to-one
+  correspondences and drops the rest with a reason, rather than splitting a tariff across a
+  revision boundary without the trade weights that would require.
+- `src/beod/tariffs/indicators.py` — preference margin, competitor gap and worst binding
+  rival, graduation impact under dated scenarios, year-on-year access change, input-tariff
+  exposure, and the attractive-but-tariff-constrained flag. No composite score.
+- `scripts/build_tariffs_pilot.py`, `config/tariffs.yml`, templates for the three inputs
+  that must be supplied, `docs/tariff_engine.md`, `docs/tariff_feasibility_audit.md`.
+- 26 tests, most of them testing refusal: that a missing preference never becomes MFN, that
+  an unevidenced scheme yields no margin, that a coverage gap never reads as a tariff change.
+
+**Findings that shaped the design.** Preferential rates in TRAINS are keyed to beneficiary
+groups such as L50 and A22 rather than to partner countries, so a Bangladesh-applicable rate
+cannot be obtained from a partner-keyed query and requires separate evidence of group
+membership in the year concerned. Bangladesh's LDC graduation is scheduled for 24 November
+2026 but the General Assembly has not acted on a recommended extension, so the date is
+modelled as a cited scenario rather than compiled in as a constant.
+
+## v0.1.5
+
+Correctness and identification. Four defects fixed, three modelling decisions that were
+implicit made explicit and testable, and the documentation brought back into line with the
+code.
+
+**Breaking**
+- `bd_product_log_export_import_ratio` was renamed in v0.1.4; nothing further changes here.
+- The persistence outcome is now at least `k` of the years y+1..y+3 (k=2 by default)
+  rather than the endpoint year alone. Persistence figures are not comparable with earlier
+  releases; `active_at_endpoint` preserves the old definition in the panel.
+- Entry, market-size and growth-base thresholds are expressed in base-year prices. With
+  deflation enabled the eligible universe and the entry labels differ from v0.1.4.
+
+**Defects fixed**
+- An external `product_space` file merged over the internally computed `pci` and
+  `density_bd`, producing `pci_x`/`pci_y` and killing the v0.2 build on the next line.
+  External columns are now suffixed `_external` and both values survive.
+- Value-capture priors merged without a uniqueness check: two rows for one HS2 chapter
+  would silently multiply the product-market panel. Duplicates now raise.
+- `stata/02_example_analysis.do` used `keep if market_cagr_5y > 0`, which in Stata retains
+  every row where growth is missing — a large share of the file by construction.
+- `stata/04_firm_product_links.do` used `egen ... = nvals()`, which requires egenmore from
+  SSC and errors on a stock Stata. Replaced with the tag-and-total idiom.
+
+**Prices**
+- New `beod.deflation`: a chained Fisher index of world unit values built from BACI itself,
+  with quantity-coverage screening, trimming, and coverage statistics written alongside.
+  An external `data/external/deflator.csv` overrides it. Real columns are published beside
+  the nominal ones; the model growth feature is real.
+- New annual aggregate `world_product.parquet` (world value and quantity by HS6).
+
+**Identification**
+- New `beod.selection`: maximum-likelihood bivariate probit with selection, analytic
+  gradients, and a likelihood-ratio test of rho = 0, plus the two-step inverse-Mills
+  diagnostic. Verified against scipy for the bivariate normal CDF and against simulated
+  panels with known rho. The report states whether an exclusion restriction was used and
+  what that means for the estimate.
+- New `make_selection_panel` retains the markets that did not enter, which is the frame the
+  selection model requires; `make_survival_panel` is now a wrapper over its selected subset.
+- New `feature_ablation`: holdout AUC with each feature block removed and with each block
+  alone, so the share of performance carried by destination gravity is visible.
+- `market_attractiveness` weights are centralised, and the QA report carries a Spearman
+  sensitivity table against five alternative weightings.
+
+**Value capture**
+- Alongside domestic value in current exports, the build now reports the value in a stated
+  counterfactual increment to destination-market share, which is the question an
+  opportunity database is actually asked. Labelled a scenario with its assumed share.
+
+**Documentation and packaging**
+- `BEOED_Companion_Guide_v0.4.pdf` and `BEOED_Companion_Methodology_and_Navigation_v0.4.pdf`
+  were byte-identical duplicates, both two versions stale, and the site's main call to
+  action pointed at one of them. Replaced by a single `BEOED_Companion_Guide_v0.1.5.pdf`
+  rewritten to the current vocabulary and model description.
+- The Excel workbook and the website's JSON extracts are generated by `build_v03.py`
+  instead of being maintained by hand, which is why they had drifted.
+- Stata examples note that they run from the repository root; the firm example surfaces
+  `sector_group`.
+
 ## v0.1.4
 - Fixed a train/serve mismatch in the entry and persistence models: the snapshot scored the
   models on the raw five-year CAGR while they were fitted on a series that is blank below a

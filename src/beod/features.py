@@ -47,8 +47,18 @@ def add_model_growth_feature(
     current_col: str = "destination_market_usd",
     years: int = 5,
     min_base_usd: float = DEFAULT_GROWTH_BASE_MIN_USD,
+    base_price_index: float | None = None,
+    current_price_index: float | None = None,
 ) -> pd.DataFrame:
     """Attach the growth feature the entry/persistence models are fitted and scored on.
+
+    When both price indices are supplied the growth is real: each end of the five-year
+    window is converted to base-year prices before the ratio is taken, so the feature
+    measures volume growth rather than the sum of volume and world price movement. The
+    de minimis base test is then applied to the *real* base, which keeps its meaning
+    constant across cohorts instead of tightening as prices rise.
+
+        g = ( (V_t / P_t) / (V_{t-k} / P_{t-k}) )^{1/k} - 1
 
     Rows whose historical base is missing or below ``min_base_usd`` receive NaN and are
     handled downstream by the model pipeline's median imputer. Training and scoring must
@@ -59,11 +69,16 @@ def add_model_growth_feature(
         base = pd.to_numeric(out[base_col], errors="coerce")
     else:
         base = pd.Series(np.nan, index=out.index, dtype=float)
+    current = pd.to_numeric(out[current_col], errors="coerce")
+
+    if base_price_index is not None and current_price_index is not None:
+        base = base / (float(base_price_index) / 100.0)
+        current = current / (float(current_price_index) / 100.0)
+        out["market_base_real_usd"] = base
+        out["destination_market_real_usd"] = current
+
     out[MODEL_GROWTH_COL] = reliable_growth_for_model(
-        base,
-        pd.to_numeric(out[current_col], errors="coerce"),
-        years,
-        min_base_usd=min_base_usd,
+        base, current, years, min_base_usd=min_base_usd
     )
     return out
 
@@ -148,6 +163,66 @@ def add_absolute_model_features(
     return out
 
 
+DEFAULT_ATTRACTIVENESS_WEIGHTS = (0.50, 0.30, 0.20)
+
+# Alternative weightings used to show how much the ranking depends on the chosen ones.
+# The baseline weights are a judgement, not an estimate, and a transparent index should
+# demonstrate that its ordering is not an artefact of that judgement.
+ALTERNATIVE_ATTRACTIVENESS_WEIGHTS = {
+    "equal": (1 / 3, 1 / 3, 1 / 3),
+    "size_heavy": (0.70, 0.20, 0.10),
+    "growth_heavy": (0.30, 0.50, 0.20),
+    "openness_heavy": (0.35, 0.20, 0.45),
+    "size_only": (1.0, 0.0, 0.0),
+}
+
+
+def attractiveness_from_weights(df: pd.DataFrame, weights) -> pd.Series:
+    w_size, w_growth, w_open = weights
+    return 100 * (
+        w_size * pd.to_numeric(df["market_size_pct"], errors="coerce")
+        + w_growth * pd.to_numeric(df["market_growth_pct"], errors="coerce")
+        + w_open * pd.to_numeric(df["supplier_openness_pct"], errors="coerce")
+    )
+
+
+def attractiveness_weight_sensitivity(
+    df: pd.DataFrame,
+    alternatives: dict | None = None,
+    top_n: int = 5000,
+) -> dict:
+    """How much does the ranking move if the index weights change?
+
+    Reports the Spearman rank correlation between the published index and each alternative
+    weighting, plus the overlap among the top ``top_n`` rows. A high correlation and a high
+    overlap mean the ordering is driven by the underlying percentiles rather than by the
+    particular weights, which is the claim a transparent index needs to be able to support.
+    """
+    needed = {"market_size_pct", "market_growth_pct", "supplier_openness_pct"}
+    if not needed.issubset(df.columns):
+        return {"status": "components_missing"}
+    alternatives = alternatives or ALTERNATIVE_ATTRACTIVENESS_WEIGHTS
+    base = attractiveness_from_weights(df, DEFAULT_ATTRACTIVENESS_WEIGHTS)
+    base_rank = base.rank(pct=True)
+    n_top = min(top_n, len(df))
+    base_top = set(base.nlargest(n_top).index)
+
+    out = {"status": "ok", "baseline_weights": list(DEFAULT_ATTRACTIVENESS_WEIGHTS),
+           "top_n": int(n_top), "alternatives": {}}
+    for name, w in alternatives.items():
+        alt = attractiveness_from_weights(df, w)
+        rho = float(base_rank.corr(alt.rank(pct=True), method="spearman"))
+        overlap = len(base_top & set(alt.nlargest(n_top).index)) / n_top if n_top else float("nan")
+        out["alternatives"][name] = {
+            "weights": list(w),
+            "spearman_vs_baseline": rho,
+            "top_n_overlap": float(overlap),
+        }
+    rhos = [v["spearman_vs_baseline"] for v in out["alternatives"].values()]
+    out["min_spearman"] = float(min(rhos)) if rhos else None
+    return out
+
+
 def add_transparent_indices(
     df: pd.DataFrame,
     *,
@@ -187,10 +262,11 @@ def add_transparent_indices(
     out["supplier_openness_pct"] = pct_rank(
         (1 - pd.to_numeric(out["supplier_hhi"], errors="coerce")).clip(0, 1)
     )
+    w_size, w_growth, w_open = DEFAULT_ATTRACTIVENESS_WEIGHTS
     out["market_attractiveness"] = 100 * (
-        0.50 * out["market_size_pct"]
-        + 0.30 * out["market_growth_pct"]
-        + 0.20 * out["supplier_openness_pct"]
+        w_size * out["market_size_pct"]
+        + w_growth * out["market_growth_pct"]
+        + w_open * out["supplier_openness_pct"]
     )
     out["trade_familiarity_index"] = 100 * (
         0.60 * out["product_experience"] + 0.40 * out["destination_familiarity"]

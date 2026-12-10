@@ -1,0 +1,2 @@
+beneficiary_iso3,scheme_name,year,evidence_url,note
+EXAMPLE_ONLY,EXAMPLE SCHEME,2022,https://example.invalid/replace-me,"TEMPLATE ROW - NOT DATA. One row per beneficiary per scheme per year, each carrying a link to the granting authority's own published beneficiary list for that year. The engine refuses to use a preferential rate without a matching row, because eligibility on paper is not the same as the preference being usable: rules of origin, documentary requirements and product exclusions all sit between the two."

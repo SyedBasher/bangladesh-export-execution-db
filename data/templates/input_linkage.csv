@@ -1,0 +1,2 @@
+output_hs6,input_hs6,weight,source,note
+EXAMPLE_ONLY,EXAMPLE_ONLY,1.0,https://example.invalid/replace-me,"TEMPLATE ROW - NOT DATA. Weights must sum to 1 per output_hs6 and must come from an input-output table, a SAM, or a documented bill of materials. HS proximity is not a substitute: two products sharing a chapter tells you nothing about whether one is an input to the other."

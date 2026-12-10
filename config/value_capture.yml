@@ -9,3 +9,7 @@ v04:
     A: direct documented HS/industry mapping and recent source
     B: defensible concordance with moderate aggregation
     C: broad sector prior; exploratory only
+  # Share of the destination-product market used for the incremental scenario. The
+  # increment is max(0, benchmark_share * destination imports - current BD exports); the
+  # domestic value attached to it is a scenario, never a forecast.
+  benchmark_destination_share: 0.01

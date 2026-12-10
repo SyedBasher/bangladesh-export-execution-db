@@ -6,6 +6,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from .features import attractiveness_weight_sensitivity
 from .screening import (
     SCREENING_CLASSES,
     CAPABILITY_STATUSES,
@@ -158,6 +159,9 @@ def audit_release(
         "zero_bd_export_share": float((pd.to_numeric(pub["bd_exports_to_destination_usd"],errors="coerce").fillna(0)==0).mean()),
         "screening_bd_exports_usd": float(pd.to_numeric(pub["bd_exports_to_destination_usd"],errors="coerce").fillna(0).sum()),
         "market_growth_status_counts": {str(k):int(v) for k,v in growth_counts.items()},
+        # The published index weights are a judgement. This records how far the ranking
+        # moves under alternative weightings so the judgement can be defended or revised.
+        "attractiveness_weight_sensitivity": attractiveness_weight_sensitivity(pub),
     }
 
     if annual_bd_flows_path and annual_bd_flows_path.exists():
@@ -186,6 +190,12 @@ def audit_release(
         failures.append(f"product-name missing rate {product_missing:.1%} exceeds 1%")
     if bad_text:
         failures.append(f"{bad_text} text cells retain common mojibake markers")
+    sens = summary.get("attractiveness_weight_sensitivity") or {}
+    if sens.get("status") == "ok" and sens.get("min_spearman") is not None and sens["min_spearman"] < 0.80:
+        warnings.append(
+            f"market_attractiveness ranking is weight-sensitive: the worst alternative "
+            f"weighting correlates at rho={sens['min_spearman']:.2f}; publish the "
+            "sensitivity table alongside the index")
     if summary["share_identity_max_abs_error"] is not None and summary["share_identity_max_abs_error"] > 1e-9:
         failures.append("Bangladesh market-share arithmetic identity fails tolerance")
 

@@ -29,6 +29,18 @@ OUTCOME_HORIZON_YEARS = 3
 
 PAIR_KEYS = ["hs6", "destination_code"]
 
+# Feature blocks for the ablation. The question the ablation answers is uncomfortable and
+# worth asking directly: how much of the model's performance comes from Bangladesh already
+# trading heavily with a destination -- which is gravity and incumbency -- rather than from
+# anything that deserves to be called execution capability. If the destination block alone
+# reproduces most of the full AUC, the product is a relationship map, and the claim made
+# for it should be narrowed accordingly.
+FEATURE_BLOCKS = {
+    "market_structure": ["log_market_usd", "market_cagr_5y_model", "supplier_hhi", "top_supplier_share"],
+    "destination_gravity": ["destination_familiarity", "log_destination_exports_usd"],
+    "product_capability": ["product_experience", "log_product_exports_usd", "log_product_destinations"],
+}
+
 
 @dataclass
 class ModelReport:
@@ -223,6 +235,70 @@ def temporal_validate_and_refit(
     pair_blocked = pair_blocked_validation(panel, outcome)
     final = fit_all(panel, outcome)
     return final, rolling[-1], rolling, pair_blocked
+
+
+def _fit_score_subset(train: pd.DataFrame, test: pd.DataFrame, outcome: str,
+                      features: list[str]) -> float | None:
+    """Fit the standard pipeline on a feature subset and return test AUC."""
+    if not features:
+        return None
+    prep = ColumnTransformer([
+        ("num", Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+        ]), features)
+    ])
+    base = LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5, random_state=42)
+    pipe = Pipeline([("prep", prep), ("model", base)])
+    pipe.fit(train[features], train[outcome].astype(int))
+    p = pipe.predict_proba(test[features])[:, 1]
+    y = test[outcome].astype(int).to_numpy()
+    if len(np.unique(y)) < 2:
+        return None
+    return float(roc_auc_score(y, p))
+
+
+def feature_ablation(panel: pd.DataFrame, outcome: str,
+                     embargo_years: int = OUTCOME_HORIZON_YEARS,
+                     blocks: dict[str, list[str]] | None = None) -> dict:
+    """How much of the fit survives when each block of features is removed, or used alone.
+
+    Uses the same embargoed temporal split as the headline validation, so the numbers are
+    comparable with it. ``leave_one_out`` drops a block; ``block_only`` keeps just that
+    block. A destination-gravity ``block_only`` figure close to the full model is the
+    finding that should change how the product is described.
+    """
+    blocks = blocks or FEATURE_BLOCKS
+    years = sorted(panel["year"].dropna().astype(int).unique())
+    if len(years) < embargo_years + 3:
+        return {"status": "insufficient_cohorts"}
+    test_year = years[-1]
+    train = panel[panel["year"] <= test_year - 1 - embargo_years]
+    test = panel[panel["year"] == test_year]
+    if train.empty or test.empty or train[outcome].nunique() < 2 or test[outcome].nunique() < 2:
+        return {"status": "insufficient_variation"}
+
+    full = _fit_score_subset(train, test, outcome, list(FEATURES))
+    leave_one_out, block_only = {}, {}
+    for name, cols in blocks.items():
+        keep = [f for f in FEATURES if f not in cols]
+        present = [f for f in cols if f in FEATURES]
+        leave_one_out[name] = _fit_score_subset(train, test, outcome, keep)
+        block_only[name] = _fit_score_subset(train, test, outcome, present)
+
+    share = {}
+    if full is not None and full > 0.5:
+        for name, auc in block_only.items():
+            share[name] = (auc - 0.5) / (full - 0.5) if auc is not None else None
+    return {
+        "status": "ok",
+        "train_years": ",".join(map(str, sorted(train["year"].unique()))),
+        "test_year": int(test_year),
+        "full_auc": full,
+        "leave_one_out_auc": leave_one_out,
+        "block_only_auc": block_only,
+        "block_only_share_of_full_lift": share,
+    }
 
 
 def score_model(model, df: pd.DataFrame) -> np.ndarray:

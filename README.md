@@ -1,6 +1,6 @@
 # Bangladesh Export Opportunity & Execution Database (BEOED)
 
-> **QA status (v0.1.4):** A correctness release for the predictive layer. The growth feature is now built identically at fitting and scoring time, rolling validation is embargoed by the full three-year outcome horizon, a pair-blocked split on `hs6 x destination` is reported alongside the temporal one, and complexity estimation excludes micro-reporters. Entry and persistence figures from builds before v0.1.4 were produced under the pre-embargo design and are superseded. This remains a research/QA build, not a public opportunity ranking.
+> **QA status (v0.1.5):** A correctness release for the predictive layer. The growth feature is now built identically at fitting and scoring time, rolling validation is embargoed by the full three-year outcome horizon, a pair-blocked split on `hs6 x destination` is reported alongside the temporal one, and complexity estimation excludes micro-reporters. Entry and persistence figures from builds before v0.1.4 were produced under the pre-embargo design and are superseded. v0.1.5 adds real thresholds from a BACI-derived price index, a symmetric persistence definition, an estimated selection correlation between the entry and persistence equations, and a feature ablation that reports how much of the model is destination gravity. This remains a research/QA build, not a public opportunity ranking.
 
 
 BEOED is a research data product designed to move beyond **"where is export demand?"** toward the harder questions **"is a product-market relationship close to Bangladesh's observed capabilities, how often do comparable relationships enter and persist, which firms appear related to the capability, what may be blocking execution, and how much domestic value could be captured?"**
@@ -51,6 +51,17 @@ Core trade data: CEPII BACI 202601, HS2012, 2012–2024. BACI reconciles exporte
 The entry model asks whether a currently sub-threshold product-market relationship crosses the configured threshold within three years. The persistence model is conditional on entry and, from v0.1.1 onward, uses **pre-entry features measured at y-1**; from v0.1.4 it is left blank on relationships Bangladesh already sustains above the threshold, since it is estimated on fresh-entry cohorts only. Both are predictive diagnostics, not causal estimates or investment recommendations.
 
 Validation reports ROC-AUC, PR-AUC, Brier skill, lift and calibration diagnostics on rolling out-of-time cohorts separated from the training window by the full three-year outcome horizon, and repeats the exercise on held-out product-destination pairs. Because the same `hs6 × destination` pair recurs across cohorts, the temporal figure alone is optimistic; quote the pair-blocked number in anything external.
+
+## Trade Access & Tariff Engine (v0.2.0, feasibility pilot)
+
+A market-access layer that measures Bangladesh's preference margin, its duty disadvantage
+against the competitors who matter in each market, and what happens when an LDC-contingent
+preference lapses. It joins the existing layers on `hs6 x destination_code x year`.
+
+The MFN leg is verified against UNCTAD TRAINS through the World Bank WITS API. The
+preferential leg is not yet obtainable programmatically, and every measure depending on it
+is reported as missing rather than approximated — read `docs/tariff_feasibility_audit.md`
+before using any output. Run the pilot with `python scripts/build_tariffs_pilot.py`.
 
 ## Licence and citation
 

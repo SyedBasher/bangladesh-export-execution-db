@@ -7,3 +7,5 @@ data/derived/
 data/private/*.parquet
 data/private/*.duckdb
 *.part
+logs/
+models/*.pkl

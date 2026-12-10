@@ -1,3 +1,4 @@
+* Run from the repository root: the paths below are relative to it.
 clear all
 set more off
 

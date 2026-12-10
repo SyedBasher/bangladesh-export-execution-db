@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SDMX 2.1 generic-format fixture mirroring the UNCTAD TRAINS response served by the World
+  Bank WITS API. The element and attribute names below were taken from the published data
+  structure for WBG_WITS/TARIFF_TRAINS (dimensions FREQ, REPORTER, PARTNER, TIME_PERIOD,
+  PRODUCTCODE, DATATYPE; attributes DATASOURCE, NOMENCODE, TARIFFTYPE, SUM_OF_RATES,
+  MIN_RATE, MAX_RATE, TOTALNOOFLINES, NBR_PREF_LINES, NBR_MFN_LINES, OBS_VALUE_MEASURE).
+
+  SERIES 1 IS REAL. It reproduces an observation retrieved from the live endpoint on
+  2026-09-23: reporter 840 (United States), partner 000 (World), product 010120, year 2000,
+  simple-average MFN rate 2.825 per cent, nomenclature H1, four MFN tariff lines. It is here
+  so the parser is tested against something the source actually returned.
+
+  EVERY OTHER SERIES IS SYNTHETIC and exists only to exercise code paths the live endpoint
+  could not be made to return in the sandbox: a preferential observation, an observation in
+  a non-HS2012 nomenclature, a series with no value, and a series whose tariff type is not
+  one the engine recognises. The RATES IN THOSE SERIES ARE NOT REAL TARIFFS and must never
+  be treated as evidence about any country's trade policy.
+-->
+<message:GenericData xmlns:message="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/message"
+                     xmlns:generic="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/data/generic">
+  <message:DataSet>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="840"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="010120"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H1"/>
+        <generic:Value id="TARIFFTYPE" value="MFN"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value="0"/>
+        <generic:Value id="MAX_RATE" value="4.5"/>
+        <generic:Value id="TOTALNOOFLINES" value="4"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="4"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2000"/>
+          <generic:ObsValue value="2.82500004768372"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="840"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="610910"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H4"/>
+        <generic:Value id="TARIFFTYPE" value="MFN"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value="16.5"/>
+        <generic:Value id="MAX_RATE" value="16.5"/>
+        <generic:Value id="TOTALNOOFLINES" value="3"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="3"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2021"/>
+          <generic:ObsValue value="16.5"/>
+      </generic:Obs>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+          <generic:ObsValue value="16.5"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="918"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="610910"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H4"/>
+        <generic:Value id="TARIFFTYPE" value="MFN"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value="12"/>
+        <generic:Value id="MAX_RATE" value="12"/>
+        <generic:Value id="TOTALNOOFLINES" value="2"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="2"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2021"/>
+          <generic:ObsValue value="12.0"/>
+      </generic:Obs>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+          <generic:ObsValue value="12.0"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="918"/>
+        <generic:Value id="PARTNER" value="L50"/>
+        <generic:Value id="PRODUCTCODE" value="610910"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H4"/>
+        <generic:Value id="TARIFFTYPE" value="PREF"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value="0"/>
+        <generic:Value id="MAX_RATE" value="0"/>
+        <generic:Value id="TOTALNOOFLINES" value="2"/>
+        <generic:Value id="NBR_PREF_LINES" value="2"/>
+        <generic:Value id="NBR_MFN_LINES" value="0"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2021"/>
+          <generic:ObsValue value="0.0"/>
+      </generic:Obs>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+          <generic:ObsValue value="0.0"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="918"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="620342"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H5"/>
+        <generic:Value id="TARIFFTYPE" value="MFN"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value="12"/>
+        <generic:Value id="MAX_RATE" value="12"/>
+        <generic:Value id="TOTALNOOFLINES" value="2"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="2"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+          <generic:ObsValue value="12.0"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="124"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="871200"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H4"/>
+        <generic:Value id="TARIFFTYPE" value="MFN"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value=""/>
+        <generic:Value id="MAX_RATE" value=""/>
+        <generic:Value id="TOTALNOOFLINES" value="1"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="1"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+      </generic:Obs>
+    </generic:Series>
+    <generic:Series>
+      <generic:SeriesKey>
+        <generic:Value id="FREQ" value="A"/>
+        <generic:Value id="REPORTER" value="392"/>
+        <generic:Value id="PARTNER" value="000"/>
+        <generic:Value id="PRODUCTCODE" value="300490"/>
+        <generic:Value id="DATATYPE" value="Reported"/>
+      </generic:SeriesKey>
+      <generic:Attributes>
+        <generic:Value id="DATASOURCE" value="TRN"/>
+        <generic:Value id="NOMENCODE" value="H4"/>
+        <generic:Value id="TARIFFTYPE" value="BND"/>
+        <generic:Value id="OBS_VALUE_MEASURE" value="SimpleAverage"/>
+        <generic:Value id="MIN_RATE" value=""/>
+        <generic:Value id="MAX_RATE" value=""/>
+        <generic:Value id="TOTALNOOFLINES" value="1"/>
+        <generic:Value id="NBR_PREF_LINES" value="0"/>
+        <generic:Value id="NBR_MFN_LINES" value="0"/>
+      </generic:Attributes>
+      <generic:Obs>
+          <generic:ObsDimension value="2022"/>
+          <generic:ObsValue value="5.0"/>
+      </generic:Obs>
+    </generic:Series>
+  </message:DataSet>
+</message:GenericData>

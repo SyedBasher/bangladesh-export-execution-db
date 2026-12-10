@@ -56,6 +56,16 @@ The build may emit only the values listed below. `scripts/run_qa.py` fails the r
 
 `market_cagr_5y` is the published descriptive five-year CAGR of destination imports and is reported even where the historical base is small, with `market_growth_status` recording whether that base is reliable. `market_cagr_5y_model` is the private column the entry and persistence models are fitted and scored on; it is blank wherever the base is missing or below the configured minimum. They are separate because the model must see the same construction at scoring time that it saw during estimation, while the public file should still carry the raw number.
 
+### Real and nominal values
+
+Published dollar values are nominal, as BACI reports them. Where a price index is built,
+the snapshot also carries `destination_market_real_usd`, `bd_exports_to_destination_real_usd`,
+`bd_product_exports_real_usd` and `bd_product_imports_real_usd` in base-year prices, along
+with `price_index` for the release year and the `entry_threshold_usd` and
+`market_threshold_usd` actually applied. Any comparison across years should use the real
+columns; any reconciliation against BACI should use the nominal ones. The index itself,
+with its coverage and trimming statistics, is written to `data/derived/price_index.parquet`.
+
 ### Stata variable names
 
 Released `.dta` files are written with `version=118`, and Stata caps variable names at 32 characters. The export refuses to run if any released column exceeds that limit or would collide with another when truncated. `bd_product_log_export_import_ratio` was renamed `bd_product_log_exp_imp_ratio` in v0.1.4 for this reason; code reading the earlier column name needs updating.

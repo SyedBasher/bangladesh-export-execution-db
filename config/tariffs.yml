@@ -1,0 +1,140 @@
+# BEOED Trade Access & Tariff Engine — pilot configuration.
+#
+# Nothing in this file is a fact about the world that the engine may assume. Every date
+# carries a source, every product and market is a deliberate pilot choice, and the
+# competitor sets are judgements about who actually binds in each market rather than an
+# attempt at completeness.
+
+pilot:
+  # Deliberately small. A feasibility pilot exists to prove the source chain end to end,
+  # and a global extraction before that is proven only multiplies unverified rows.
+  years: [2018, 2019, 2020, 2021, 2022]
+  reference_year: 2022
+
+  products:
+    - hs6: "610910"
+      label: "T-shirts, singlets, knitted, of cotton"
+      sector: "Knitwear"
+    - hs6: "620342"
+      label: "Men's or boys' trousers, of cotton, not knitted"
+      sector: "Woven apparel"
+    - hs6: "420221"
+      label: "Handbags with outer surface of leather"
+      sector: "Leather goods"
+    - hs6: "640399"
+      label: "Footwear with leather uppers, other"
+      sector: "Footwear"
+    - hs6: "530310"
+      label: "Jute and other textile bast fibres, raw or retted"
+      sector: "Jute"
+    - hs6: "871200"
+      label: "Bicycles and other cycles, not motorised"
+      sector: "Bicycles"
+    - hs6: "300490"
+      label: "Medicaments, other, put up in measured doses"
+      sector: "Pharmaceuticals"
+
+  destinations:
+    - iso3: "EUN"
+      wits_reporter: "918"
+      baci_code: 918
+      label: "European Union"
+    - iso3: "USA"
+      wits_reporter: "840"
+      baci_code: 842
+      label: "United States"
+    - iso3: "GBR"
+      wits_reporter: "826"
+      baci_code: 826
+      label: "United Kingdom"
+    - iso3: "CAN"
+      wits_reporter: "124"
+      baci_code: 124
+      label: "Canada"
+    - iso3: "JPN"
+      wits_reporter: "392"
+      baci_code: 392
+      label: "Japan"
+
+  # Who actually competes with Bangladesh in these markets. Chosen rather than exhaustive:
+  # an average over every supplier would be dominated by countries that ship nothing and
+  # would hide the one rival whose access genuinely binds.
+  competitors:
+    default: ["VNM", "IND", "TUR", "CHN"]
+    by_sector:
+      Knitwear: ["VNM", "IND", "TUR", "KHM"]
+      "Woven apparel": ["VNM", "IND", "PAK", "CHN"]
+      "Leather goods": ["IND", "VNM", "CHN", "IDN"]
+      Footwear: ["VNM", "IDN", "IND", "CHN"]
+      Jute: ["IND", "NPL", "CHN"]
+      Bicycles: ["CHN", "VNM", "IND", "KHM"]
+      Pharmaceuticals: ["IND", "CHN", "TUR"]
+
+sources:
+  # Verified reachable and machine-readable in September 2026. Returns HS6 MFN rates by
+  # reporter and year, carrying the nomenclature, tariff type and underlying line counts.
+  wits_trains:
+    enabled: true
+    datatype: reported
+    partner_world: "000"
+
+  # Specified but not auto-retrievable. Supply an extract with the provenance columns the
+  # FileAdapter requires and the preferential leg becomes available. Until then the engine
+  # reports no Bangladesh applicable rate rather than assuming MFN.
+  eu_access2markets:
+    enabled: false
+    path: data/external/tariffs/eu_access2markets.csv
+    landing_page: "https://trade.ec.europa.eu/access-to-markets/en/content/tariffs-1"
+  uk_trade_tariff:
+    enabled: false
+    path: data/external/tariffs/uk_trade_tariff.csv
+    landing_page: "https://www.trade-tariff.service.gov.uk/news/stories/enhanced-api-documentation"
+  national_customs:
+    enabled: false
+    path: data/external/tariffs/national_customs.csv
+
+  # Membership of a preference scheme in a given year, with evidence. Without this the
+  # engine marks every preferential rate scheme_eligibility_unverified, because eligibility
+  # on paper is not the same as the preference being usable.
+  eligibility:
+    path: data/external/tariffs/scheme_eligibility.csv
+
+  # Output-to-input mapping with weights summing to one per output product. Required before
+  # any input-tariff exposure is computed; HS proximity is not a substitute.
+  input_linkage:
+    path: data/external/tariffs/input_linkage.csv
+
+concordance:
+  # WCO or UNSD correspondence tables. Not shipped: third-party terms. Without it, tariff
+  # observations in a nomenclature other than HS2012 are dropped with a reason rather than
+  # mapped approximately.
+  correspondence_path: data/external/tariffs/hs_correspondence.csv
+  beoed_nomenclature: HS2012
+
+# Bangladesh's LDC graduation is scheduled but contested, so it is modelled as named
+# scenarios with citations rather than as a constant. As of 23 September 2026 the
+# scheduled date stands under General Assembly resolution 76/8, while the Committee for
+# Development Policy and ECOSOC have recommended an extension of the preparatory period on
+# which the General Assembly has not yet acted.
+graduation_scenarios:
+  - name: scheduled_2026
+    graduation_date: "2026-11-24"
+    preference_end_date: null
+    source_url: "https://www.un.org/ldcportal/content/bangladesh-graduation-status"
+    stated_on: "2026-09-23"
+    note: >-
+      The date set by General Assembly resolution 76/8. Treat as the legal position unless
+      and until the General Assembly acts on the recommended extension.
+  - name: extension_recommended
+    graduation_date: "UNRESOLVED"
+    preference_end_date: null
+    source_url: "https://www.un.org/ldcportal/content/bangladesh-graduation-status"
+    stated_on: "2026-09-23"
+    note: >-
+      CDP concluded an extension would be appropriate and ECOSOC recommended the General
+      Assembly act before 24 November 2026. No new date exists until it does, so this
+      scenario deliberately carries no date and the engine will not compute a loss under it.
+
+indicators:
+  attractiveness_percentile: 0.75
+  disadvantage_threshold_pp: 5.0
