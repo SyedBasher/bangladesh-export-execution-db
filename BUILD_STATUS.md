@@ -457,3 +457,10 @@ deleted and replaced: `release.yml` run 48741422584 created draft "BEOED v0.3.0"
 and 25 rows in each preview. Downloaded and re-counted: previews 25 rows each,
 `product_space_latest` 5,198, `eci_latest` 157; extract panels 826,680 / 661,684 / 3,916
 rows, price index 13, no `.pkl`. Not published; no merge.
+
+**Final fixes before publication (2026-12-11, owner's instructions).**
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `release_manifest.json` describes the release: each file carries a `tier` (`public_release`, `subscriber`, `open_extract`, `repository`, explained under `tiers`); the five previews are listed with size and SHA-256; the full tables, the 5,000-row sample (`screening_sample_5000`) and the DuckDB file are `subscriber`; the 1,000-row class samples are no longer listed. `stage_release.py` regenerates it after writing the previews, keeping the build time from the build's manifest, so staging twice gives the same file; it writes the staged copy and the repository copy. `SHA256SUMS` regenerated with it. | Owner's instruction. | `test_manifest_marks_tiers_lists_previews_and_drops_class_samples`, `test_staged_manifest_describes_the_staged_files_and_is_repeatable` |
+| 2026-12-11 | `LICENSING_DECISIONS.md`: "v0.3 seed" → "firm registry layer's seed"; "v0.2/v0.4 sources" → "complexity-layer and value-capture-layer sources". The licence decision is unchanged. | Owner's instruction. | — |

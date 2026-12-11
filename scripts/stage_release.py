@@ -15,7 +15,8 @@ What is staged is an explicit allowlist (the free tier):
   * a preview of each per-class sample: its top PREVIEW_ROWS (25) rows, ranked within
     class as in the build, as `*_preview.csv`;
   * the complexity tables listed in `ASSET_KEYS`;
-  * `release_manifest.json`;
+  * `release_manifest.json`, rewritten to list the previews with their hashes and every
+    other file with its tier (public_release, subscriber, open_extract, repository);
   * the open analytical extract (`OPEN_EXTRACT_NAME`): the three training panels, the
     validation and QA reports, the price index, and the code of the commit being released
     (`git archive`), with its own README, licence note and checksums. Fitted model objects
@@ -96,11 +97,6 @@ def score_columns(paths) -> dict[str, list[str]]:
 # public tables and the full samples are subscriber files (proposals/subscription_tiers.md)
 # and are never attached to a GitHub Release; SUBSCRIBER_ONLY is checked after staging.
 PREVIEW_ROWS = 25
-PREVIEW_KEYS = [
-    "sample_established_gaps", "sample_emerging_products",
-    "sample_adjacent_manufacturing", "sample_recent_export_signals",
-    "sample_process_industry_validation", "sample_advanced_technology_validation",
-]
 ASSET_KEYS = ["complexity", "eci"]
 SUBSCRIBER_ONLY = re.compile(
     r"^beoed_public_latest\.|^beoed_public_screening_v02[._]|^beoed_public\.duckdb$|_sample\.csv$", re.I)
@@ -188,11 +184,11 @@ def private_columns(paths) -> dict[str, list[str]]:
     return bad
 
 
-def _manifest_paths(root: Path) -> dict[str, str]:
+def _manifest_module(root: Path):
     spec = importlib.util.spec_from_file_location("write_manifest", root / "scripts" / "write_manifest.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.paths
+    return mod
 
 
 def _git_archive(root: Path, commit: str) -> bytes:
@@ -269,21 +265,30 @@ def stage(root: Path, out: Path, commit: str = "HEAD", code_tar: bytes | None = 
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    paths = _manifest_paths(root)
-    staged = []
-    for key in PREVIEW_KEYS:
-        src = root / paths[key]
+    wm = _manifest_module(root)
+    paths = wm.paths
+    staged, previews = [], {}
+    for key, rel in wm.CLASS_SAMPLES.items():
+        src = root / rel
         if src.is_file():
             dest = out / preview_name(src.name)
             if write_preview(src, dest) > PREVIEW_ROWS:
                 shutil.rmtree(out)
                 raise SystemExit(f"Staging refused: {dest.name} has more than {PREVIEW_ROWS} rows")
             staged.append(dest)
+            previews[key] = dest
     for key in ASSET_KEYS:
         src = root / paths[key]
         if src.is_file():
             staged.append(Path(shutil.copy2(src, out / src.name)))
-    staged.append(Path(shutil.copy2(root / "release_manifest.json", out / "release_manifest.json")))
+    # The manifest is rewritten to describe this release: previews with their hashes, every
+    # other file with its tier. The build time is kept from the manifest the build wrote,
+    # so staging twice gives the same file; the repository copy is updated to match.
+    existing = root / "release_manifest.json"
+    built = json.loads(existing.read_text(encoding="utf-8")).get("built_utc") if existing.is_file() else None
+    manifest = wm.build_manifest(root, previews=previews, built_utc=built)
+    wm.write(manifest, out / "release_manifest.json", existing)
+    staged.append(out / "release_manifest.json")
     leaked = [p.name for p in staged if SUBSCRIBER_ONLY.search(p.name)]
     if leaked:
         shutil.rmtree(out)
