@@ -11,8 +11,8 @@ Nothing is uploaded. The script stops with an error, and stages nothing, if
   * any panel for the open extract carries a probability or score column. Panels are
     written through an allow-list: identifiers, the nine model features, realised outcomes.
 
-What is staged is an explicit allowlist:
-  * the public data files and the complexity tables listed in `ASSET_KEYS`;
+What is staged is an explicit allowlist (the free tier):
+  * the per-class sample CSVs and the complexity tables listed in `ASSET_KEYS`;
   * `release_manifest.json`;
   * the open analytical extract (`OPEN_EXTRACT_NAME`): the three training panels, the
     validation and QA reports, the price index, and the code of the commit being released
@@ -20,7 +20,9 @@ What is staged is an explicit allowlist:
     (`models/*.pkl`) are never included;
   * `SHA256SUMS` over every staged file.
 
-Never staged: data/private (except the three panels named below), data/raw, the annual
+Never staged: the full public tables (beoed_public_latest.*, beoed_public_screening_v02.*
+including its 5,000-row sample, beoed_public.duckdb), which are subscriber files;
+data/private (except the three panels named below), data/raw, the annual
 panel files under data/derived/annual, fitted model objects, the tariff layer, and the
 EPB-derived firm registry seed (it is in the repository and is not under the CC BY grant).
 """
@@ -85,15 +87,17 @@ def score_columns(paths) -> dict[str, list[str]]:
     return bad
 
 
-# Manifest keys (scripts/write_manifest.py) staged as release assets.
+# Manifest keys (scripts/write_manifest.py) staged as release assets: the free tier.
+# The full public tables are subscriber files (proposals/subscription_tiers.md) and are
+# never attached to a GitHub Release; SUBSCRIBER_ONLY is checked again after staging.
 ASSET_KEYS = [
-    "public_latest", "public_csv", "public_stata", "public_duckdb",
-    "public_screening_v02", "public_screening_v02_csv", "public_screening_v02_stata",
-    "public_sample", "sample_established_gaps", "sample_emerging_products",
+    "sample_established_gaps", "sample_emerging_products",
     "sample_adjacent_manufacturing", "sample_recent_export_signals",
     "sample_process_industry_validation", "sample_advanced_technology_validation",
     "complexity", "eci",
 ]
+SUBSCRIBER_ONLY = re.compile(
+    r"^beoed_public_latest\.|^beoed_public_screening_v02[._]|^beoed_public\.duckdb$", re.I)
 
 # Open extract: (source, path inside the extract).
 EXTRACT_PANELS = [
@@ -253,6 +257,10 @@ def stage(root: Path, out: Path, commit: str = "HEAD", code_tar: bytes | None = 
         if src.is_file():
             staged.append(Path(shutil.copy2(src, out / src.name)))
     staged.append(Path(shutil.copy2(root / "release_manifest.json", out / "release_manifest.json")))
+    leaked = [p.name for p in staged if SUBSCRIBER_ONLY.search(p.name)]
+    if leaked:
+        shutil.rmtree(out)
+        raise SystemExit(f"Staging refused: subscriber files staged: {leaked}")
     extract = out / open_extract_name(root)
     build_open_extract(root, extract, commit=commit, code_tar=code_tar)
     staged.append(extract)

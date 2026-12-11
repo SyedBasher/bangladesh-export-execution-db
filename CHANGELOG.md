@@ -8,8 +8,11 @@ capture) so they are not confused with release numbers. The value-capture layer 
 built (no documented priors), and the tariff layer stays a pilot outside the release.
 
 **Release and publishing**
-- Data files are attached to the GitHub Release, with `SHA256SUMS`; nothing large is
-  committed. `scripts/stage_release.py` stages an explicit allowlist and stops, staging
+- Free/paid split. The GitHub Release carries the free tier: five per-class screening
+  samples, the complexity tables, the open extract, the manifest and `SHA256SUMS`. The full
+  screening tables, entry probabilities, the durable-entry ranking and briefs are available
+  to subscribers through Mangrove Intelligence (`proposals/subscription_tiers.md`). Nothing
+  large is committed. `scripts/stage_release.py` stages an explicit allowlist and stops, staging
   nothing, if QA has not passed or if any public file or extract panel carries a private
   column.
 - New open analytical extract `beoed_v0.3.0_open_extract.zip`: the entry, selection and

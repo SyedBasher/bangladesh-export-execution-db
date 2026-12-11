@@ -397,3 +397,12 @@ EPB-derived firm registry seed excluded. "Pending legal confirmation" removed fr
 this log keep the wording they had at the time. The draft release is rebuilt from the
 updated commit; the first draft (built from `8aa65bd`) is replaced. Not published; no merge
 to `main` until the owner says so.
+
+**Free/paid split (2026-12-11, owner's decision).** The draft stays unpublished.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `stage_release.py` stages only the free tier: the per-class samples, `product_space_latest`, `eci_latest`, the open extract, the manifest and `SHA256SUMS`. The full public tables (`beoed_public_latest.*`, `beoed_public_screening_v02.*`, `beoed_public.duckdb`) are subscriber files; staging stops if one is staged (`SUBSCRIBER_ONLY`). The 5,000-row `beoed_public_screening_v02_sample.csv` is also a subscriber file: 3,560 of its rows are already in the per-class samples, and the other 1,440 go deeper into the full table (1,708 established-gap rows against 1,000 in that sample; 714 existing-strength rows; 18 RCA-signal rows). | Owner's decision. | `test_full_public_tables_are_never_staged`; `test_staging_publishes_only_the_allowlist_and_checksums_it` updated to the free tier |
+| 2026-12-11 | `release.yml` refuses any staged file not on an explicit free-tier list of names. | Same split enforced at publication. | Regex checked by hand against allowed and refused names. |
+| 2026-12-11 | README, release notes, CHANGELOG and the site name the subscriber offer (Mangrove Intelligence, info@mangroveintel.com): full screening tables, entry probabilities, the durable-entry ranking, product and sector briefs. No prices. The site's enquiry button and `CITATION.cff`'s contact are info@mangroveintel.com; the personal address is removed from both. | Owner's decision. | — |
+| 2026-12-11 | `proposals/subscription_tiers.md`: the tiers, what is delivered by hand now, what would need the Mangrove API gateway. Proposal only. | Owner's request. | — |

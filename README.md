@@ -1,8 +1,9 @@
 # Bangladesh Export Opportunity & Execution Database (BEOED)
 
 > **Release v0.3.0 — first production build on CEPII BACI 202601 (HS2012, 2012–2024).**
-> A research release, not a public ranking of export opportunities. The data files are
-> attached to the GitHub Release, not committed to this repository. The tariff layer is a
+> A research release, not a public ranking of export opportunities. The free data files are
+> attached to the GitHub Release, not committed to this repository; the full tables are
+> available to subscribers (see "Full access"). The tariff layer is a
 > pilot that has not passed its reconciliation gate and is not part of the release.
 
 BEOED is a research data product designed to move beyond **"where is export demand?"** toward the harder questions **"is a product-market relationship close to Bangladesh's observed capabilities, how often do comparable relationships enter and persist, which firms appear related to the capability, what may be blocking execution, and how much domestic value could be captured?"**
@@ -14,8 +15,8 @@ with release numbers.
 
 | Layer | Grain | Status in v0.3.0 |
 |---|---|---|
-| Trade core | latest HS6 × destination, with historical model panels | built from BACI 202601; public file released |
-| Complexity | HS6 and HS6 × destination | built from BACI (RCA, ECI, PCI, product-space density); public screening file released |
+| Trade core | latest HS6 × destination, with historical model panels | built from BACI 202601; model panels released in the open extract; full table to subscribers |
+| Complexity | HS6 and HS6 × destination | built from BACI (RCA, ECI, PCI, product-space density); complexity tables and per-class samples released; full screening table to subscribers |
 | Firm registry | firm × observed product | seed: 28 firms and 104 observed links from the EPB Exporter Database |
 | Value capture | sector prior × product-market | engine and template only; not built, because no documented priors were supplied |
 
@@ -23,12 +24,11 @@ The tariff engine (market access) is a separate pilot; see below.
 
 ## What is in the release
 
-Attached to the GitHub Release `v0.3.0` (each file is checksummed in `SHA256SUMS` and in
-`release_manifest.json`):
+Attached to the GitHub Release `v0.3.0` (the free tier; each file is checksummed in
+`SHA256SUMS` and in `release_manifest.json`):
 
-- the trade-core public file `beoed_public_latest` (Parquet, CSV, Stata) and the DuckDB file;
-- the complexity screening file `beoed_public_screening_v02` (Parquet, CSV, Stata), its
-  within-class sample and the per-class samples;
+- five samples of the complexity screening table, one per screening class, each ranked
+  within its class;
 - the complexity tables `product_space_latest.parquet` and `eci_latest.parquet`;
 - **the open analytical extract** `beoed_v0.3.0_open_extract.zip`: the entry, selection
   and survival panels (Parquet and Stata), the validation and QA reports, the price index,
@@ -37,8 +37,19 @@ Attached to the GitHub Release `v0.3.0` (each file is checksummed in `SHA256SUMS
 
 The firm registry seed is in this repository under `data/public/firm_registry/`.
 
-Entry and persistence probabilities, the durable-entry score and candidate firm matches are
-not published. The release build stops if any public file carries one of them.
+## Full access
+
+The following are available to subscribers through Mangrove Intelligence (contact
+info@mangroveintel.com):
+
+- the full screening tables (all HS6 × destination rows, in Parquet, CSV, Stata and DuckDB);
+- entry probabilities;
+- the durable-entry ranking (labelled uncorrected for selection; see the validation report);
+- product and sector briefs.
+
+Persistence probabilities and candidate firm matches are not released. The release build
+stops if a file attached to a release carries a probability, a score or a firm match, or
+if a full screening table is staged.
 
 ## What is differentiated
 

@@ -42,6 +42,8 @@ def _tree(root: Path, qa_pass=True, public_cols=("year", "hs6", "destination_cod
     for d in ("data/public", "data/private", "data/derived", "release/open_extract"):
         (root / d).mkdir(parents=True)
     pd.DataFrame({c: [1] for c in public_cols}).to_parquet(root / "data/public/beoed_public_latest.parquet")
+    pd.DataFrame({c: [1] for c in public_cols}).to_csv(root / "data/public/beoed_emerging_products_sample.csv", index=False)
+    pd.DataFrame({c: [1] for c in public_cols}).to_csv(root / "data/public/beoed_public_screening_v02_sample.csv", index=False)
     from beod.models import FEATURES
     panel = pd.DataFrame({"year": [2015], "hs6": ["610910"], "entry_within_3y": [0],
                           "prod_usd": [5.0], **{f: [0.1] for f in FEATURES}})
@@ -68,7 +70,7 @@ def test_staging_publishes_only_the_allowlist_and_checksums_it(tmp_path):
     _tree(root)
     mod.stage(root, out, commit="abc123", code_tar=_code_tar())
     names = sorted(p.name for p in out.iterdir())
-    assert names == sorted(["beoed_public_latest.parquet", "release_manifest.json",
+    assert names == sorted(["beoed_emerging_products_sample.csv", "release_manifest.json",
                             "beoed_v9.9.9_open_extract.zip", "SHA256SUMS"])
     for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         digest, name = line.split("  ")
@@ -132,3 +134,19 @@ def test_extract_refuses_a_panel_without_the_model_features(tmp_path):
     pd.DataFrame({"year": [2015], "hs6": ["1"]}).to_parquet(root / "data/private/survival_training_panel.parquet")
     with pytest.raises(SystemExit, match="lacks model features"):
         mod.build_open_extract(root, tmp_path / "x.zip", commit="x", code_tar=_code_tar())
+
+
+def test_full_public_tables_are_never_staged(tmp_path):
+    """Free/paid split: the full tables and the 5,000-row screening sample are subscriber files."""
+    mod = _stage_mod()
+    root, out = tmp_path / "repo", tmp_path / "out"
+    _tree(root)
+    mod.stage(root, out, commit="x", code_tar=_code_tar())
+    names = {p.name for p in out.iterdir()}
+    assert not any(mod.SUBSCRIBER_ONLY.search(n) for n in names)
+    assert "beoed_public_latest.parquet" not in names
+    assert "beoed_public_screening_v02_sample.csv" not in names
+    for n in ("beoed_public_latest.parquet", "beoed_public_screening_v02.dta",
+              "beoed_public.duckdb", "beoed_public_screening_v02_sample.csv"):
+        assert mod.SUBSCRIBER_ONLY.search(n)
+    assert not mod.SUBSCRIBER_ONLY.search("beoed_emerging_products_sample.csv")
