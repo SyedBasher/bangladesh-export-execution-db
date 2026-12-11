@@ -4,7 +4,7 @@ title: "How BEOED is built"
 description: "Construction of the trade core, the capability screen, and the entry and persistence models, with the validation design and interpretation limits."
 ---
 
-# BEOED methodology — v0.1.5
+# BEOED methodology — v0.3.0
 
 ## 1. Research objective
 
@@ -94,7 +94,7 @@ This is a **market-side screening measure**, not an export-potential score or in
 
 The previous label `readiness_index` has been retired. Observed trade history is useful evidence, but it does not establish machinery, certification, input availability, firm scale, finance, buyer qualification, or production economics.
 
-## 4. v0.2 capability layer
+## 4. Complexity layer
 
 The latest BACI country-product matrix is used to compute Balassa RCA, country/product complexity and Bangladesh product-space density. BEOED exposes the components rather than collapsing them into a proprietary-looking black-box opportunity score.
 
@@ -274,7 +274,7 @@ The QA gate fails if the latest entry AUC falls below 0.80, the latest persisten
 
 ## 9. QA gate
 
-Every full build runs `scripts/run_qa.py`. Critical checks include key uniqueness, HS6/destination coverage, ISO3 validity, names and mojibake, market-share arithmetic, variable bounds, minimum market threshold, v0.2 merge/classification coverage, DuckDB portability and minimum predictive performance.
+Every full build runs `scripts/run_qa.py`. Critical checks include key uniqueness, HS6/destination coverage, ISO3 validity, names and mojibake, market-share arithmetic, variable bounds, minimum market threshold, complexity-layer merge/classification coverage, DuckDB portability and minimum predictive performance.
 
 Missing ISO3 is not automatically imputed for BACI aggregate/non-ISO destinations. The QA report lists the affected destinations explicitly.
 

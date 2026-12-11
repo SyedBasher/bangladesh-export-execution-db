@@ -10,9 +10,9 @@ of the GitHub Release is implemented (`scripts/stage_release.py`,
 
 Attached to each release; the build and the publishing workflow refuse anything else.
 
-- Five per-class samples of the complexity screening table (established gaps, emerging
-  products, adjacent manufacturing, process industry, recent export signals), each ranked
-  within its class.
+- Five previews of the complexity screening table: the top 25 rows of each class
+  (established gaps, emerging products, adjacent manufacturing, process industry, recent
+  export signals), ranked within that class.
 - The complexity tables `product_space_latest.parquet` and `eci_latest.parquet`.
 - The open analytical extract: the entry, selection and survival panels (identifiers, the
   nine model features, realised outcomes), the validation and QA reports, the price index,
@@ -24,12 +24,13 @@ Attached to each release; the build and the publishing workflow refuse anything 
 
 - The full screening tables: `beoed_public_latest` and `beoed_public_screening_v02`
   (171,260 HS6 x destination rows each; Parquet, CSV, Stata) and `beoed_public.duckdb`,
-  plus the 5,000-row cross-class screening sample.
+  plus the full per-class ranked lists (up to 1,000 rows each as built) and the 5,000-row
+  cross-class screening sample.
 - Entry probabilities (`entry_probability_3y`, from `data/private/product_market_latest.parquet`).
 - The durable-entry ranking (`durable_entry_score`, 164,356 of 171,260 rows; the rest are
   pairs already at or above the entry threshold). Delivered with its label
   `uncorrected_for_selection` and the validation report.
-- Product and sector briefs.
+- Product and sector briefs, prepared on request.
 
 ### Not offered in either tier (owner's decision needed to change)
 
@@ -78,5 +79,5 @@ Payment would stay outside BEOED and outside the gateway's scope here.
    their own terms. BACI's Etalab Open Licence 2.0 permits commercial reuse with
    attribution (`LICENSING_DECISIONS.md`), so attribution to CEPII must appear on them too.
 3. **Persistence probabilities**: offer or not (see above).
-4. **Briefs** do not exist yet; the site and release notes describe them as available to
-   subscribers, which in practice means prepared on request.
+4. **Briefs** do not exist yet; the site, README and release notes describe them as
+   "prepared on request".

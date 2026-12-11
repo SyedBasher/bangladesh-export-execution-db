@@ -1,6 +1,28 @@
 # Build status
 
-## Handoff — read this first (2026-12-11)
+## Current status (2026-12-11, release v0.3.0) — read this first
+
+- **Release v0.3.0** is a draft GitHub Release, not published, built from branch
+  `apply-v0.2.3` (pushed). It carries the free tier only: 25-row previews of each screening
+  class, the complexity tables, the open analytical extract, the manifest and `SHA256SUMS`.
+  The full tables are subscriber files (`proposals/subscription_tiers.md`). The owner
+  publishes the draft; `main` is merged only after that, then `full_build.yml` is run once
+  by hand on `main`.
+- **Build:** the full build on BACI 202601 passes QA with one warning (persistence
+  calibration intercept 0.63). It runs on GitHub's standard runner in about 15-18 minutes.
+- **Licence:** CC BY 4.0 for the free tier and the extract, EPB seed excluded; settled by
+  the owner on 2026-12-11. Subscriber terms are a draft (`proposals/subscriber_terms.md`).
+- **Tariff layer:** pilot, `pilot_unreconciled`; not released
+  (`proposals/tariff_next_round.md`).
+- **Still open (next round):** extended gravity as the exclusion restriction (selection
+  correction of the durable-entry score waits on it); the nominal active-product floor;
+  entry calibration under the floor rule; the persistence calibration warning.
+- **BACI is pinned to 202601**; see "BACI version is pinned" below for every place to update.
+
+The sections below are a dated log. Text written before the first production build, or
+before a later decision, is kept as written and labelled as superseded.
+
+## Earlier handoff (written before Phase 4; superseded by "Current status" above)
 
 **Where things stand.** Phases 1-3 of the first production build are done, on local branch
 `apply-v0.2.3` (nothing pushed). The owner's decisions on the five open proposals were
@@ -81,6 +103,8 @@ flag, within-class public samples, selection inference and sensitivity. Details 
 
 ---
 
+
+## Status notes written before the first production build (superseded)
 
 Schema target: **v0.1.5 QA build**.
 
@@ -414,3 +438,12 @@ tables, was deleted and replaced: `release.yml` run 48730498852 created draft "B
 target `bbe9b56`, 10 assets (five per-class samples, `product_space_latest.parquet`,
 `eci_latest.parquet`, the open extract, `release_manifest.json`, `SHA256SUMS`); every
 checksum re-checked and every name on the free-tier list. Not published; no merge to `main`.
+
+**Pre-publication fixes (2026-12-11, owner's instructions).** Draft not published; no merge.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | Free samples become previews: `stage_release.py` writes the first 25 rows of each per-class sample (build's within-class order, cell text unchanged) as `*_preview.csv`; any `*_sample.csv` is now a subscriber file and staging stops if one is staged. `release.yml` allows only `*_preview.csv` names and refuses a preview over 25 rows. | The free tier must not give away the ranked lists. | `test_previews_hold_the_top_rows_of_each_class_sample_unchanged`, `test_full_public_tables_are_never_staged` |
+| 2026-12-11 | Audit of public copies of paid-tier content. Repository, site (`docs/`, `docs/assets/*.json`, what `app.js` loads: the two firm-registry JSON files) and the extract's `code/` snapshot: no rows of the screening tables, no entry, durable-entry or persistence values (only the firm seed, empty templates and aggregate QA/validation metrics). **Removed:** two GitHub Actions artifacts named `beoed-release`, downloadable by any signed-in GitHub user from this public repository: run 48710358494 (full public tables, 5,000-row and 1,000-row samples) and run 48728362643 (1,000-row samples). The unpublished draft is replaced below. | Owner's instruction to remove copies found. | — |
+| 2026-12-11 | Briefs worded "product and sector briefs, prepared on request" (release notes, README, site, CHANGELOG, tiers proposal). `proposals/subscriber_terms.md` drafted, marked "draft, not approved", not linked from the site. | Owner's instruction. | — |
+| 2026-12-11 | Consistency sweep. Version labels: site layout stamp v0.2.2 → v0.3.0 (`docs/_layouts/default.html`); `config/build.yml` `release` v0.2.2 → v0.3.0; private `model_specification` label v0.1.5 → v0.3.0 (`build_all.py`, takes effect at the next build); `docs/methodology.md` title v0.1.5 → v0.3.0. Layers named, not numbered, in `docs/methodology.md`, `overview.md`, `data_dictionary.md`, `tariff_feasibility_audit.md`, `v01_v04_build_notes.md` (now titled historical, with a superseded note), `WEBSITE_DEPLOY.md`, and in messages and comments of `build_v02.py`, `build_v04.py`, `run_local_build.py`, `qa.py`, `enrichments.py`, `product_space.py`, `value_capture.py`. Links: `docs/overview.md` linked `../BUILD_STATUS.md`, outside the Pages site; now the GitHub URL; no link to a missing guide PDF remains (mentions in `CHANGELOG.md`, `APPLY_v0.2.2.md` and `RUN_THE_BUILD.md` are historical text, not links). Statements: tariff docs gain a v0.3.0 status note (`pilot_unreconciled`; `observed` is not reconciled); docs describing the release as full tables (`user_guide.md`, `release_policy.md`, `github_distribution.md`, `data_dictionary.md`, `overview.md`, `WEBSITE_DEPLOY.md`) now describe the free and subscriber tiers; `RUN_THE_BUILD.md` and `APPLY_v0.2.2.md` marked historical, test count updated; this file gains a current-status section and labels its pre-build text superseded. Not changed, awaiting the owner: two "v0.3 seed" / "v0.2/v0.4 sources" layer labels in `LICENSING_DECISIONS.md`. | Owner's instruction. | Link and label sweeps by script; test suite and extract check below. |

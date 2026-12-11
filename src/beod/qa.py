@@ -252,10 +252,10 @@ def audit_release(
             "complexity_upgrade_rows": int(v["complexity_upgrade_flag"].fillna(False).sum()) if "complexity_upgrade_flag" in v else 0,
         }
         if len(v) != len(pub):
-            failures.append("v0.2 public screening row count differs from v0.1 public snapshot")
+            failures.append("complexity screening row count differs from the trade core public snapshot")
         for c in ["pci_coverage","density_bd_coverage","rca_bd_coverage"]:
             if v02_summary[c] < 0.95:
-                failures.append(f"v0.2 {c} below 95%")
+                failures.append(f"complexity layer {c} below 95%")
         if "density_bd" in v and _bounds_fail(v["density_bd"],0,1):
             failures.append("density_bd has values outside [0,1]")
         for col in [
@@ -263,7 +263,7 @@ def audit_release(
             "feasibility_archetype","commercial_screen_exclusion","market_condition","import_dominance_flag"
         ]:
             if col not in v or v[col].isna().any():
-                failures.append(f"v0.2 classification field missing/incomplete: {col}")
+                failures.append(f"complexity classification field missing/incomplete: {col}")
 
         # Semantics checks: outward-facing gap classes require persistent observed export evidence.
         if "capability_evidence_status" in v and "screening_class" in v:

@@ -12,7 +12,9 @@ Nothing is uploaded. The script stops with an error, and stages nothing, if
     written through an allow-list: identifiers, the nine model features, realised outcomes.
 
 What is staged is an explicit allowlist (the free tier):
-  * the per-class sample CSVs and the complexity tables listed in `ASSET_KEYS`;
+  * a preview of each per-class sample: its top PREVIEW_ROWS (25) rows, ranked within
+    class as in the build, as `*_preview.csv`;
+  * the complexity tables listed in `ASSET_KEYS`;
   * `release_manifest.json`;
   * the open analytical extract (`OPEN_EXTRACT_NAME`): the three training panels, the
     validation and QA reports, the price index, and the code of the commit being released
@@ -21,7 +23,8 @@ What is staged is an explicit allowlist (the free tier):
   * `SHA256SUMS` over every staged file.
 
 Never staged: the full public tables (beoed_public_latest.*, beoed_public_screening_v02.*
-including its 5,000-row sample, beoed_public.duckdb), which are subscriber files;
+including its 5,000-row sample, beoed_public.duckdb) and the full per-class samples,
+which are subscriber files;
 data/private (except the three panels named below), data/raw, the annual
 panel files under data/derived/annual, fitted model objects, the tariff layer, and the
 EPB-derived firm registry seed (it is in the repository and is not under the CC BY grant).
@@ -87,17 +90,33 @@ def score_columns(paths) -> dict[str, list[str]]:
     return bad
 
 
-# Manifest keys (scripts/write_manifest.py) staged as release assets: the free tier.
-# The full public tables are subscriber files (proposals/subscription_tiers.md) and are
-# never attached to a GitHub Release; SUBSCRIBER_ONLY is checked again after staging.
-ASSET_KEYS = [
+# Free tier. The per-class samples written by the build (1,000 rows each, ranked within
+# class) are subscriber content; the release carries only a preview of each: its first
+# PREVIEW_ROWS rows, in the build's within-class order, renamed *_preview.csv. The full
+# public tables and the full samples are subscriber files (proposals/subscription_tiers.md)
+# and are never attached to a GitHub Release; SUBSCRIBER_ONLY is checked after staging.
+PREVIEW_ROWS = 25
+PREVIEW_KEYS = [
     "sample_established_gaps", "sample_emerging_products",
     "sample_adjacent_manufacturing", "sample_recent_export_signals",
     "sample_process_industry_validation", "sample_advanced_technology_validation",
-    "complexity", "eci",
 ]
+ASSET_KEYS = ["complexity", "eci"]
 SUBSCRIBER_ONLY = re.compile(
-    r"^beoed_public_latest\.|^beoed_public_screening_v02[._]|^beoed_public\.duckdb$", re.I)
+    r"^beoed_public_latest\.|^beoed_public_screening_v02[._]|^beoed_public\.duckdb$|_sample\.csv$", re.I)
+
+
+def preview_name(sample_name: str) -> str:
+    return sample_name.replace("_sample.csv", "_preview.csv")
+
+
+def write_preview(src: Path, dest: Path, rows: int = PREVIEW_ROWS) -> int:
+    """First `rows` rows of a within-class sample, cell text unchanged. Returns the row count."""
+    import pandas as pd
+    head = pd.read_csv(src, dtype=str, keep_default_na=False).head(rows)
+    head.to_csv(dest, index=False, lineterminator="\n")
+    return len(head)
+
 
 # Open extract: (source, path inside the extract).
 EXTRACT_PANELS = [
@@ -252,6 +271,14 @@ def stage(root: Path, out: Path, commit: str = "HEAD", code_tar: bytes | None = 
     out.mkdir(parents=True)
     paths = _manifest_paths(root)
     staged = []
+    for key in PREVIEW_KEYS:
+        src = root / paths[key]
+        if src.is_file():
+            dest = out / preview_name(src.name)
+            if write_preview(src, dest) > PREVIEW_ROWS:
+                shutil.rmtree(out)
+                raise SystemExit(f"Staging refused: {dest.name} has more than {PREVIEW_ROWS} rows")
+            staged.append(dest)
     for key in ASSET_KEYS:
         src = root / paths[key]
         if src.is_file():

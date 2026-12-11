@@ -6,6 +6,12 @@ description: "What each tariff source was actually found to provide, the schema 
 
 # Trade Access & Tariff Engine — feasibility audit
 
+> **Status at v0.3.0 (2026-12-11):** the layer is a pilot, `pilot_unreconciled`. The MFN leg
+> has been fetched from WITS for the seven pilot products; no preferential leg and no HS
+> correspondence table are loaded, so the reconciliation gate has compared nothing. No
+> tariff output is part of the release. Next steps: `proposals/tariff_next_round.md`.
+> The audit below is dated 23 September 2026 and describes the sources, not results.
+
 This is the audit that precedes the extraction, not a summary of one. Every statement below
 about what a source provides was checked against the live endpoint on 23 September 2026;
 where a source could not be reached, that is recorded as a limitation of the check rather
@@ -239,7 +245,7 @@ product capability -> HS6 -> destination demand -> competition
 ```
 
 The immediate join is `flag_attractive_but_tariff_constrained`, which brings
-`market_attractiveness` and `capability_status` from the v0.2 screening layer together with
+`market_attractiveness` and `capability_status` from the complexity screening layer together with
 the worst competitor gap. It fires where a product-market is in the top quantile of
 attractiveness, is not capability-distant, and faces a disadvantage of at least a configured
 number of percentage points. A product-market with no tariff data is not flagged as

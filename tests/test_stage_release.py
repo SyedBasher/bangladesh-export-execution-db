@@ -70,7 +70,7 @@ def test_staging_publishes_only_the_allowlist_and_checksums_it(tmp_path):
     _tree(root)
     mod.stage(root, out, commit="abc123", code_tar=_code_tar())
     names = sorted(p.name for p in out.iterdir())
-    assert names == sorted(["beoed_emerging_products_sample.csv", "release_manifest.json",
+    assert names == sorted(["beoed_emerging_products_preview.csv", "release_manifest.json",
                             "beoed_v9.9.9_open_extract.zip", "SHA256SUMS"])
     for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         digest, name = line.split("  ")
@@ -149,4 +149,18 @@ def test_full_public_tables_are_never_staged(tmp_path):
     for n in ("beoed_public_latest.parquet", "beoed_public_screening_v02.dta",
               "beoed_public.duckdb", "beoed_public_screening_v02_sample.csv"):
         assert mod.SUBSCRIBER_ONLY.search(n)
-    assert not mod.SUBSCRIBER_ONLY.search("beoed_emerging_products_sample.csv")
+    assert mod.SUBSCRIBER_ONLY.search("beoed_emerging_products_sample.csv")
+    assert not mod.SUBSCRIBER_ONLY.search("beoed_emerging_products_preview.csv")
+
+
+def test_previews_hold_the_top_rows_of_each_class_sample_unchanged(tmp_path):
+    mod = _stage_mod()
+    root, out = tmp_path / "repo", tmp_path / "out"
+    _tree(root)
+    rows = pd.DataFrame({"hs6": [f"{i:06d}" for i in range(100)], "market_attractiveness": range(100, 0, -1)})
+    rows.to_csv(root / "data/public/beoed_emerging_products_sample.csv", index=False)
+    mod.stage(root, out, commit="x", code_tar=_code_tar())
+    prev = pd.read_csv(out / "beoed_emerging_products_preview.csv", dtype=str)
+    assert len(prev) == mod.PREVIEW_ROWS == 25
+    assert prev["hs6"].tolist() == [f"{i:06d}" for i in range(25)]   # leading zeros kept, order kept
+    assert not (out / "beoed_emerging_products_sample.csv").exists()

@@ -39,7 +39,7 @@ def attach_value_capture(
     """
     out = product_market.copy()
     out['hs2'] = out['hs6'].astype(str).str.zfill(6).str[:2]
-    # v0.4 template supports HS2 priors first. HS4/HS6 mappings can be layered later.
+    # The value-capture template supports HS2 priors first. HS4/HS6 mappings can be layered later.
     p = priors[priors['mapping_level'].eq('HS2')].copy()
     p['mapping_key'] = p['mapping_key'].astype(str).str.zfill(2)
     # A source revision that leaves two rows for one chapter would otherwise multiply the
@@ -49,7 +49,7 @@ def attach_value_capture(
         raise ValueError(
             'Value-capture priors contain more than one HS2 row for: '
             f"{sorted(p.loc[duplicated, 'mapping_key'].unique())}. "
-            'Resolve the duplicate mapping before building v0.4.'
+            'Resolve the duplicate mapping before building the value-capture layer.'
         )
     collisions = [c for c in p.columns if c != 'mapping_key' and c in out.columns]
     if collisions:

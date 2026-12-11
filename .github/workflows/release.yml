@@ -54,12 +54,18 @@ jobs:
           test -f "release_notes/$TAG.md" || { echo "No release_notes/$TAG.md at the built commit"; exit 1; }
           if ls staged | grep -Eiq '\.pkl$|private|tariff'; then echo "Refusing: a file that must not be published is staged"; exit 1; fi
           # Free tier only: every staged file must be on this list. The full public tables
-          # (beoed_public_latest.*, beoed_public_screening_v02.*, beoed_public.duckdb) are
-          # subscriber files and are never attached to a release.
-          allowed='^(beoed_v[0-9]+\.[0-9]+\.[0-9]+_open_extract\.zip|beoed_(established_product_market_gaps|emerging_products|adjacent_manufacturing|recent_export_signals|process_industry_validation|advanced_technology_validation)_sample\.csv|product_space_latest\.parquet|eci_latest\.parquet|release_manifest\.json|SHA256SUMS)$'
+          # (beoed_public_latest.*, beoed_public_screening_v02.*, beoed_public.duckdb) and the
+          # full per-class samples are subscriber files and are never attached to a release;
+          # each class is represented by a preview of at most 25 rows.
+          allowed='^(beoed_v[0-9]+\.[0-9]+\.[0-9]+_open_extract\.zip|beoed_(established_product_market_gaps|emerging_products|adjacent_manufacturing|recent_export_signals|process_industry_validation|advanced_technology_validation)_preview\.csv|product_space_latest\.parquet|eci_latest\.parquet|release_manifest\.json|SHA256SUMS)$'
           for f in staged/*; do
             n=$(basename "$f")
             [[ "$n" =~ $allowed ]] || { echo "Refusing: $n is not on the free-tier list"; exit 1; }
+          done
+          for f in staged/*_preview.csv; do
+            rows=$(python3 -c 'import csv,sys; print(sum(1 for _ in csv.reader(open(sys.argv[1], newline="", encoding="utf-8"))) - 1)' "$f")
+            echo "$(basename "$f"): $rows rows"
+            [ "$rows" -le 25 ] || { echo "Refusing: $(basename "$f") has more than 25 rows"; exit 1; }
           done
           if unzip -l staged/*_open_extract.zip | grep -Eiq '\.pkl$'; then echo "Refusing: a model object is in the extract"; exit 1; fi
 

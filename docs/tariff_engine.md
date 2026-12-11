@@ -6,6 +6,14 @@ description: "Schema, resolution rules and integration points for BEOED's market
 
 # Trade Access & Tariff Engine
 
+> **Status at v0.3.0 (2026-12-11): pilot, `pilot_unreconciled`.** No rate has passed the
+> reconciliation gate and no tariff output is part of the release. In the status
+> vocabulary below, `observed` means a source published the rate; it does not mean the rate
+> has been reconciled. Every output row also carries `reconciliation_status`, which is
+> `reconciled` only for a row the gate compared and passed; until then it is
+> `unreconciled_gate_not_run`, `unreconciled_gate_failed` or
+> `unreconciled_not_in_benchmark`. Next steps: `proposals/tariff_next_round.md`.
+
 An additional BEOED analytical layer that measures whether Bangladesh actually has
 favourable market access to a product-market, and how that compares with the competitors who
 matter there. It is not a separate platform: it joins the existing product, destination,
@@ -42,7 +50,7 @@ a missing preferential observation never becomes the MFN rate.
 
 | Status | Meaning |
 |---|---|
-| `observed` | A tariff authority published this rate and it is usable |
+| `observed` | A tariff authority published this rate (see `reconciliation_status` for whether it has been reconciled) |
 | `no_observation` | The source was queried and returned nothing for this key |
 | `ambiguous_multiple_bases` | Two or more rates apply and the source does not resolve which |
 | `hs_concordance_ambiguous` | The code does not map one-to-one into HS2012 |

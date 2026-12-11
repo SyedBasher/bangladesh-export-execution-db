@@ -49,14 +49,14 @@ MIN_FREE_GB = 8.0
 def skip_reason(name: str, root: Path = ROOT) -> str | None:
     """Why an optional stage should not run at all, or None if it should.
 
-    v0.4 needs documented value-capture priors. Without them the stage has nothing to do,
+    The value-capture layer (stage v04) needs documented priors. Without them the stage has nothing to do,
     and running it only to record "FAILED" misstates what happened.
     """
     if name == "v04":
         priors = root / "data" / "external" / "value_capture_priors.csv"
         if not priors.is_file() or priors.stat().st_size == 0:
-            return ("no data/external/value_capture_priors.csv; v0.4 needs documented "
-                    "priors (optional stage)")
+            return ("no data/external/value_capture_priors.csv; the value-capture layer "
+                    "needs documented priors (optional stage)")
     return None
 
 

@@ -8,9 +8,10 @@ capture) so they are not confused with release numbers. The value-capture layer 
 built (no documented priors), and the tariff layer stays a pilot outside the release.
 
 **Release and publishing**
-- Free/paid split. The GitHub Release carries the free tier: five per-class screening
-  samples, the complexity tables, the open extract, the manifest and `SHA256SUMS`. The full
-  screening tables, entry probabilities, the durable-entry ranking and briefs are available
+- Free/paid split. The GitHub Release carries the free tier: a 25-row preview of
+  each screening class, the complexity tables, the open extract, the manifest and
+  `SHA256SUMS`. The full screening tables and ranked lists, entry probabilities, the
+  durable-entry ranking and product and sector briefs (prepared on request) are available
   to subscribers through Mangrove Intelligence (`proposals/subscription_tiers.md`). Nothing
   large is committed. `scripts/stage_release.py` stages an explicit allowlist and stops, staging
   nothing, if QA has not passed or if any public file or extract panel carries a private

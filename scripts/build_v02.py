@@ -16,7 +16,7 @@ p=cfg['project']; latest=max(p['years'])
 base=ROOT/'data/private/product_market_latest.parquet'
 cp=ROOT/'data/derived/annual'/f'year={latest}'/'country_product.parquet'
 if not base.exists() or not cp.exists():
-    raise SystemExit('Run scripts/build_all.py first; v0.2 needs the populated v0.1 snapshot and latest country-product matrix.')
+    raise SystemExit('Run scripts/build_all.py first; the complexity layer needs the populated trade core snapshot and latest country-product matrix.')
 x=pd.read_parquet(base)
 ps=cfg.get('product_space') or {}
 c,pdprod=compute_latest_complexity(
@@ -38,6 +38,6 @@ y['product_space_status']=np.where(y['pci'].notna(),'derived_from_BACI_202601','
 out=ROOT/'data/private/product_market_v02.parquet'
 y.to_parquet(out,index=False,compression='zstd')
 export_public_v02(y,ROOT/'data/public',cfg['public_release']['max_sample_rows'])
-# Rebuild DuckDB after v0.2 so it contains both public tables physically.
+# Rebuild DuckDB after the complexity layer so it contains both public tables physically.
 build_duckdb(ROOT/'data/public',ROOT/'data/public'/'beoed_public.duckdb')
-print(f'v0.2 rows: {len(y):,}; product-space rows={len(pdprod):,}; countries={len(c):,}')
+print(f'complexity layer rows: {len(y):,}; product-space rows={len(pdprod):,}; countries={len(c):,}')

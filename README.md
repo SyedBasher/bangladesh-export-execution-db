@@ -16,7 +16,7 @@ with release numbers.
 | Layer | Grain | Status in v0.3.0 |
 |---|---|---|
 | Trade core | latest HS6 × destination, with historical model panels | built from BACI 202601; model panels released in the open extract; full table to subscribers |
-| Complexity | HS6 and HS6 × destination | built from BACI (RCA, ECI, PCI, product-space density); complexity tables and per-class samples released; full screening table to subscribers |
+| Complexity | HS6 and HS6 × destination | built from BACI (RCA, ECI, PCI, product-space density); complexity tables and 25-row previews of each class released; full screening table to subscribers |
 | Firm registry | firm × observed product | seed: 28 firms and 104 observed links from the EPB Exporter Database |
 | Value capture | sector prior × product-market | engine and template only; not built, because no documented priors were supplied |
 
@@ -27,8 +27,8 @@ The tariff engine (market access) is a separate pilot; see below.
 Attached to the GitHub Release `v0.3.0` (the free tier; each file is checksummed in
 `SHA256SUMS` and in `release_manifest.json`):
 
-- five samples of the complexity screening table, one per screening class, each ranked
-  within its class;
+- five previews of the complexity screening table: the top 25 rows of each screening
+  class, ranked within that class. The full ranked lists are in the subscriber tables;
 - the complexity tables `product_space_latest.parquet` and `eci_latest.parquet`;
 - **the open analytical extract** `beoed_v0.3.0_open_extract.zip`: the entry, selection
   and survival panels (Parquet and Stata), the validation and QA reports, the price index,
@@ -45,7 +45,7 @@ info@mangroveintel.com):
 - the full screening tables (all HS6 × destination rows, in Parquet, CSV, Stata and DuckDB);
 - entry probabilities;
 - the durable-entry ranking (labelled uncorrected for selection; see the validation report);
-- product and sector briefs.
+- product and sector briefs, prepared on request.
 
 Persistence probabilities and candidate firm matches are not released. The release build
 stops if a file attached to a release carries a probability, a score or a firm match, or

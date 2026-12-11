@@ -96,7 +96,7 @@ def compute_latest_complexity(
         "pci":pci,
         "ubiquity_rca1":kp.astype(int),
         # Reported over all reporters, not just the estimation set, so the published world
-        # market size stays comparable with the destination-market figures in v0.1.
+        # market size stays comparable with the destination-market figures in the trade core layer.
         "world_exports_usd":world_exports_full,
         "world_exports_estimation_set_usd":ptot,
     })

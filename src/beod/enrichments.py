@@ -27,7 +27,7 @@ def _merge_external(
 ) -> tuple[pd.DataFrame, list[str]]:
     """Left-join an optional external source without ever silently renaming a build column.
 
-    The v0.2 build computes ``pci`` and ``density_bd`` internally and merges them before
+    The complexity-layer build computes ``pci`` and ``density_bd`` internally and merges them before
     enrichment runs. A plain merge of an external file carrying the same column names
     produced ``pci_x``/``pci_y``, after which ``pci`` no longer existed and the build died
     on the next line that referenced it. Colliding external columns are therefore given an
@@ -55,7 +55,7 @@ def _status(frame: pd.DataFrame, internal: str, loaded: bool) -> pd.Series | str
 
 
 def add_v02_enrichments(base: pd.DataFrame, external_dir: Path) -> pd.DataFrame:
-    """Join optional v0.2 sources to the product-market snapshot.
+    """Join optional complexity-layer sources to the product-market snapshot.
 
     Expected optional files (CSV/Parquet/DTA):
       tariffs_hs6_destination.* : hs6, destination_code, tariff_year,

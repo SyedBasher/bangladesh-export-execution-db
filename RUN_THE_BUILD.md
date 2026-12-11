@@ -1,5 +1,11 @@
 # Running the first real BEOED build
 
+> **Historical.** Written for applying the v0.2.3 delivery and running the first build on
+> BACI 202601, which was done on 2026-12-11 (see `BUILD_STATUS.md`). Steps 1 and 7 no
+> longer apply: the repository is now on v0.3.0, and releases are made through
+> `.github/workflows/full_build.yml` and `release.yml` (see `README.md`). The build
+> commands themselves are still correct.
+
 This is the step-by-step for the build that has never happened: the one where the pipeline
 meets the actual CEPII BACI archive instead of a test fixture. Everything runs on your own
 machine. None of it touches GitHub Actions, so your monthly usage is irrelevant to all of it.
@@ -94,7 +100,7 @@ that fails:
 
 | Stage | What it does |
 |---|---|
-| `tests` | 121 unit and smoke tests — confirms the code is intact before spending hours |
+| `tests` | the unit and smoke tests (186 at v0.3.0) — confirms the code is intact before spending hours |
 | `core` | downloads BACI, builds metadata and annual aggregates, the price index, the training panels, the entry and persistence models, the public exports and the DuckDB file |
 | `v02` | the complexity and product-space layer |
 | `v03` | the public firm-capability seed |

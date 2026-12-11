@@ -1,5 +1,8 @@
 # Apply v0.1.5 through v0.2.2 — your repo is still on v0.1.4
 
+> **Historical.** These instructions were applied on 2026-12-11; the repository is now on
+> v0.3.0. Files named below as deleted no longer exist. See `README.md` and `CHANGELOG.md`.
+
 Your GitHub `main` is at commit `aa91f62`, which is v0.1.4. The v0.1.5 archive was never
 applied, so **this one archive takes you from v0.1.4 to v0.2.0 in a single step** and
 contains both releases. Nothing from v0.1.5 is lost by skipping straight here.

@@ -202,7 +202,7 @@ def main():
     # persistence model fitted on realised entrants alone (owner's decision, 2026-12-11).
     snap['durable_entry_score_basis']='uncorrected_for_selection'
     snap['model_specification']=(
-        'v0.1.5: market structure + absolute and entity-ranked Bangladesh product/destination '
+        'v0.3.0: market structure + absolute and entity-ranked Bangladesh product/destination '
         'experience; thresholds and growth are expressed in base-year prices using a chained '
         'Fisher unit-value index built from BACI; persistence predictors are pre-entry and the '
         'outcome is k-of-n years in the same window entry uses; validation is embargoed, '

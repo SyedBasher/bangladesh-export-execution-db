@@ -9,7 +9,7 @@ description: "GitHub Pages configuration for the /docs folder."
 This package is designed for GitHub Pages served from the repository's `/docs` folder.
 
 ## Install the site files
-Copy the contents of this package's `docs/` folder into the existing repository `docs/` folder. Keep the existing methodology PDFs and Markdown documentation. `index.html` will become the public landing page; the technical Markdown files remain available as direct links.
+The site is the repository's `docs/` folder. `index.html` is the public landing page; the technical Markdown files are rendered as pages and linked from it. Superseded documents are kept, labelled, in `docs/archive/`.
 
 ## Enable GitHub Pages
 1. On GitHub open **Settings** for `bangladesh-export-execution-db`.
@@ -24,10 +24,10 @@ The public address should become:
 `https://syedbasher.github.io/bangladesh-export-execution-db/`
 
 ## Current public explorer
-The site currently embeds the v0.3 firm-capability seed (28 firms / 104 observed firm-product links). These JSON files are generated only from the already-public, non-personal fields in the seed.
+The site currently embeds the firm registry seed (28 firms / 104 observed firm-product links). These JSON files are generated only from the already-public, non-personal fields in the seed.
 
-## When the full v0.1 build is ready
-Do not redesign the site. Replace or add a product-market explorer backed by a compact JSON/CSV extract produced from the full Parquet database. Keep full Parquet/DuckDB files in GitHub Releases rather than loading them into the browser.
+## Product-market explorer (not built)
+Any product-market explorer on the site may show only free-tier content: the 25-row previews of each screening class. The full screening tables, entry probabilities, the durable-entry ranking and persistence probabilities are subscriber or private content and must not be loaded into the site or attached to a GitHub Release.
 
 ## Commercial boundary
 Do not publish the private entry/survival probabilities, candidate-firm scores, constraint classifications or client-specific scenario outputs unless you make a deliberate release decision.
