@@ -1,20 +1,44 @@
 # Bangladesh Export Opportunity & Execution Database (BEOED)
 
-> **QA status (v0.1.5):** A correctness release for the predictive layer. The growth feature is now built identically at fitting and scoring time, rolling validation is embargoed by the full three-year outcome horizon, a pair-blocked split on `hs6 x destination` is reported alongside the temporal one, and complexity estimation excludes micro-reporters. Entry and persistence figures from builds before v0.1.4 were produced under the pre-embargo design and are superseded. v0.1.5 adds real thresholds from a BACI-derived price index, a symmetric persistence definition, an estimated selection correlation between the entry and persistence equations, and a feature ablation that reports how much of the model is destination gravity. This remains a research/QA build, not a public opportunity ranking.
-
+> **Release v0.3.0 — first production build on CEPII BACI 202601 (HS2012, 2012–2024).**
+> A research release, not a public ranking of export opportunities. The data files are
+> attached to the GitHub Release, not committed to this repository. The tariff layer is a
+> pilot that has not passed its reconciliation gate and is not part of the release.
 
 BEOED is a research data product designed to move beyond **"where is export demand?"** toward the harder questions **"is a product-market relationship close to Bangladesh's observed capabilities, how often do comparable relationships enter and persist, which firms appear related to the capability, what may be blocking execution, and how much domestic value could be captured?"**
 
-## Current status
+## Layers
 
-The repository is in **QA / pre-release development**. The full BACI production pipeline has been run successfully, but the outputs should not yet be described as a public ranking of Bangladesh export opportunities. The build contains explicit QA gates and separates descriptive screening variables from private predictive execution variables.
+BEOED is built in four layers. They are named, not numbered, so that they are not confused
+with release numbers.
 
-| Layer | Grain | Status |
+| Layer | Grain | Status in v0.3.0 |
 |---|---|---|
-| v0.1 trade/execution core | latest HS6 × destination, with historical model panels | populated; rebuild required under the v0.1.4 validation design |
-| v0.2 complexity/product-space screening | HS6 and HS6 × destination | populated from BACI; public transparent component fields only |
-| v0.3 firm capability registry | firm × observed product | seed populated: 28 firms / 104 observed links |
-| v0.4 value capture | sector prior × product-market | engine/template complete; requires documented source priors |
+| Trade core | latest HS6 × destination, with historical model panels | built from BACI 202601; public file released |
+| Complexity | HS6 and HS6 × destination | built from BACI (RCA, ECI, PCI, product-space density); public screening file released |
+| Firm registry | firm × observed product | seed: 28 firms and 104 observed links from the EPB Exporter Database |
+| Value capture | sector prior × product-market | engine and template only; not built, because no documented priors were supplied |
+
+The tariff engine (market access) is a separate pilot; see below.
+
+## What is in the release
+
+Attached to the GitHub Release `v0.3.0` (each file is checksummed in `SHA256SUMS` and in
+`release_manifest.json`):
+
+- the trade-core public file `beoed_public_latest` (Parquet, CSV, Stata) and the DuckDB file;
+- the complexity screening file `beoed_public_screening_v02` (Parquet, CSV, Stata), its
+  within-class sample and the per-class samples;
+- the complexity tables `product_space_latest.parquet` and `eci_latest.parquet`;
+- **the open analytical extract** `beoed_v0.3.0_open_extract.zip`: the entry, selection
+  and survival panels (Parquet and Stata), the validation and QA reports, the price index,
+  and the code of the release commit. The fitted model objects are not included; the panels
+  and code allow the models to be refitted. See the README inside the extract.
+
+The firm registry seed is in this repository under `data/public/firm_registry/`.
+
+Entry and persistence probabilities, the durable-entry score and candidate firm matches are
+not published. The release build stops if any public file carries one of them.
 
 ## What is differentiated
 
@@ -26,45 +50,62 @@ The public files expose transparent descriptive components. Entry, persistence, 
 
 ## Key interpretation rule
 
-`market_attractiveness` is **not** an export-opportunity ranking. A large, fast-growing, contestable foreign market can score highly even when Bangladesh has little plausible production capability. The v0.2 product-space fields (`density_bd`, `rca_bd`, `pci`) are therefore kept separate rather than collapsed into a black-box public score.
+`market_attractiveness` is **not** an export-opportunity ranking. A large, fast-growing, contestable foreign market can score highly even when Bangladesh has little plausible production capability. The complexity fields (`density_bd`, `rca_bd`, `pci`) are therefore kept separate rather than collapsed into a black-box public score. The public sample is ranked within screening class, never as one global list.
+
+## Model interpretation
+
+The entry model asks whether a currently sub-threshold product-market relationship crosses the configured threshold within three years. The persistence model is conditional on entry and uses pre-entry features; it is left blank on relationships Bangladesh already sustains above the threshold. Both are predictive diagnostics, not causal estimates or investment recommendations.
+
+Validation reports ROC-AUC, PR-AUC, Brier skill, top-5% lift and calibration on out-of-time cohorts separated from the training window by an embargo, and repeats the exercise on held-out product-destination pairs. Because the same `hs6 × destination` pair recurs across cohorts, the temporal figure alone is optimistic; quote the pair-blocked number in anything external. The selection correlation between entry and persistence (rho) is reported conditional on its exclusion restriction, not as a finding, and the durable-entry score is labelled as uncorrected for selection. Figures are in `models/validation_report.json` (in the extract) and `BUILD_STATUS.md`.
 
 ## Build
 
 ```bash
 pip install -r requirements.txt
-python scripts/build_all.py     # v0.1 trade core + private entry/persistence models
-python scripts/build_v02.py     # BACI RCA/ECI/PCI/density + transparent public screening file
-python scripts/build_v03.py     # firm registry + private candidate firm matches
-python scripts/build_v04.py     # only after documented value-capture priors are supplied
-python scripts/run_qa.py        # release QA gate
-python scripts/write_manifest.py
+python scripts/run_local_build.py          # all stages; --check for preflight, --from STAGE to resume
 ```
 
-The automated GitHub workflow is `.github/workflows/full_build.yml`.
+or stage by stage:
+
+```bash
+python scripts/build_all.py       # trade core + private entry/persistence models
+python scripts/build_v02.py       # complexity layer + transparent public screening file
+python scripts/build_v03.py       # firm registry layer + private candidate firm matches
+python scripts/build_v04.py       # value-capture layer, only with documented priors
+python scripts/run_qa.py          # release QA gate
+python scripts/write_manifest.py
+python scripts/stage_release.py   # release files, open extract and SHA256SUMS in release/staged/
+```
+
+On GitHub, `.github/workflows/full_build.yml` builds and checks a release with read-only
+permissions and keeps the staged files as a run artifact. `.github/workflows/release.yml`
+is run by hand: it takes the files of a named, successful build run, checks them again and
+creates a **draft** GitHub Release, which the owner reviews and publishes.
 
 ## Data provenance
 
 Core trade data: CEPII BACI 202601, HS2012, 2012–2024. BACI reconciles exporter/importer reports from UN Comtrade. Firm seed data: Bangladesh Export Promotion Bureau public Exporter Database, retrieved 3 September 2026. Public firm outputs omit personal contact information.
 
-## Model interpretation
-
-The entry model asks whether a currently sub-threshold product-market relationship crosses the configured threshold within three years. The persistence model is conditional on entry and, from v0.1.1 onward, uses **pre-entry features measured at y-1**; from v0.1.4 it is left blank on relationships Bangladesh already sustains above the threshold, since it is estimated on fresh-entry cohorts only. Both are predictive diagnostics, not causal estimates or investment recommendations.
-
-Validation reports ROC-AUC, PR-AUC, Brier skill, lift and calibration diagnostics on rolling out-of-time cohorts separated from the training window by the full three-year outcome horizon, and repeats the exercise on held-out product-destination pairs. Because the same `hs6 × destination` pair recurs across cohorts, the temporal figure alone is optimistic; quote the pair-blocked number in anything external.
-
-## Trade Access & Tariff Engine (v0.2.0, feasibility pilot)
+## Trade Access & Tariff Engine (pilot, not released)
 
 A market-access layer that measures Bangladesh's preference margin, its duty disadvantage
 against the competitors who matter in each market, and what happens when an LDC-contingent
-preference lapses. It joins the existing layers on `hs6 x destination_code x year`.
+preference lapses. It joins the other layers on `hs6 x destination_code x year`.
 
-The MFN leg is verified against UNCTAD TRAINS through the World Bank WITS API. The
-preferential leg is not yet obtainable programmatically, and every measure depending on it
-is reported as missing rather than approximated — read `docs/tariff_feasibility_audit.md`
-before using any output. Run the pilot with `python scripts/build_tariffs_pilot.py`.
+In v0.3.0 it is a pilot with status `pilot_unreconciled`: the MFN leg was fetched from
+UNCTAD TRAINS through the World Bank WITS API for seven pilot products, but no
+preferential leg and no HS correspondence table are loaded, so its reconciliation gate has
+nothing to compare. No tariff output is part of the release. The proposal for the next
+round is `proposals/tariff_next_round.md`; read `docs/tariff_feasibility_audit.md` before
+using any output. Run the pilot with `python scripts/build_tariffs_pilot.py`.
 
 ## Licence and citation
 
-Source code is MIT licensed (see `LICENSE`). The licence for the published data has not yet been set — see `LICENSING_DECISIONS.md`. Citation metadata is in `CITATION.cff`.
+Source code: MIT (see `LICENSE`). BEOED's own public data outputs and the open analytical
+extract: CC BY 4.0, attributing BEOED and CEPII BACI (Etalab Open Licence 2.0). The
+EPB-derived firm registry seed is excluded from that grant: it is a research demonstration
+whose reuse is subject to EPB's terms. This licence decision is **pending legal
+confirmation before the first public push**; see `LICENSING_DECISIONS.md`. Citation
+metadata is in `CITATION.cff`.
 
-See `docs/methodology.md`, `docs/data_dictionary.md`, `models/qa_report.json` (after a full build), and `release_manifest.json` before use. The rendered documentation is at <https://syedbasher.github.io/bangladesh-export-execution-db/>.
+See `docs/methodology.md`, `docs/data_dictionary.md`, `CHANGELOG.md` and `release_manifest.json` before use. The rendered documentation is at <https://syedbasher.github.io/bangladesh-export-execution-db/>.

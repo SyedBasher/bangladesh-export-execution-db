@@ -34,7 +34,8 @@
     "description": "A versioned research data product for Bangladesh that links destination-product market structure, historical export entry and persistence, revealed capability and product-space adjacency, and observed firm-product registrations from the Export Promotion Bureau. Built from CEPII BACI 202601 (HS2012, 2012-2024).",
     "url": "https://syedbasher.github.io/bangladesh-export-execution-db/",
     "sameAs": "https://github.com/SyedBasher/bangladesh-export-execution-db",
-    "version": "v0.2.2",
+    "version": "v0.3.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
     "keywords": [
       "Bangladesh", "export diversification", "trade data", "product space",
       "economic complexity", "export entry", "industrial policy", "HS6"
@@ -55,12 +56,14 @@
       {
         "@type": "DataDownload",
         "name": "Firm capability registry seed (CSV)",
+        "description": "Research demonstration derived from the EPB Exporter Database. Not covered by the CC BY 4.0 grant; reuse is subject to EPB's terms.",
         "encodingFormat": "text/csv",
         "contentUrl": "https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_registry_seed.csv"
       },
       {
         "@type": "DataDownload",
         "name": "Observed firm-product links (CSV)",
+        "description": "Research demonstration derived from the EPB Exporter Database. Not covered by the CC BY 4.0 grant; reuse is subject to EPB's terms.",
         "encodingFormat": "text/csv",
         "contentUrl": "https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_product_links_seed.csv"
       }
@@ -100,12 +103,12 @@
   <main id="top">
     <section class="hero shell">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse" aria-hidden="true"></span> v0.2.2 research preview &middot; public seed live</div>
+        <div class="eyebrow"><span class="pulse" aria-hidden="true"></span> v0.3.0 research release &middot; BACI 202601</div>
         <h1>From export potential <em>to execution probability.</em></h1>
         <p class="lede">A versioned research data product linking product-market opportunity, historical entry and persistence, productive capability, and observed firm evidence for Bangladesh.</p>
         <div class="hero-actions">
           <a class="primary-button" href="#explorer">Explore the public seed</a>
-          <a class="text-button" href="BEOED_Companion_Guide_v0.2.2.pdf">Read methodology &rarr;</a>
+          <a class="text-button" href="methodology.html">Read methodology &rarr;</a>
         </div>
         <p class="microcopy">BEOED does not treat a generic &ldquo;export potential score&rdquo; as proprietary. The differentiated layer is execution: <strong>entry &rarr; persistence &rarr; constraints &rarr; firm fit &rarr; value capture.</strong></p>
       </div>
@@ -119,7 +122,7 @@
         </ol>
         <div class="panel-status">
           <span>Full HS6 core</span>
-          <strong>Build in progress</strong>
+          <strong>Built on BACI 202601</strong>
         </div>
       </div>
     </section>
@@ -165,10 +168,10 @@
         <p>Every layer carries provenance and an explicit distinction between observed, derived, model-estimated and unknown information.</p>
       </div>
       <div class="layer-list">
-        <article><span class="version">v0.1</span><div><h3>Trade &amp; execution core</h3><p>Year &times; HS6 &times; destination; BACI 2012&ndash;2024; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status pending">building</span></article>
-        <article><span class="version">v0.2</span><div><h3>Complexity &amp; market access</h3><p>RCA, PCI/ECI, product-space density; tariff and gravity adapters as documented sources are integrated.</p></div><span class="status pending">engine ready</span></article>
-        <article><span class="version">v0.3</span><div><h3>Firm capability registry</h3><p>Observed EPB firm-product registrations, factory locations, evidence grades and progressively enriched capability links.</p></div><span class="status live">seed live</span></article>
-        <article><span class="version">v0.4</span><div><h3>Domestic value capture</h3><p>Documented sector priors for imported inputs, domestic value added, labour, energy and financing intensity.</p></div><span class="status pending">framework ready</span></article>
+        <article><span class="version">Layer</span><div><h3>Trade core</h3><p>Year &times; HS6 &times; destination; BACI 2012&ndash;2024; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status live">released</span></article>
+        <article><span class="version">Layer</span><div><h3>Complexity</h3><p>RCA, PCI/ECI and product-space density from BACI. The tariff engine is a separate pilot that has not passed its reconciliation gate and is not released.</p></div><span class="status live">released</span></article>
+        <article><span class="version">Layer</span><div><h3>Firm registry</h3><p>Observed EPB firm-product registrations, factory locations, evidence grades and progressively enriched capability links.</p></div><span class="status live">seed live</span></article>
+        <article><span class="version">Layer</span><div><h3>Value capture</h3><p>Documented sector priors for imported inputs, domestic value added, labour, energy and financing intensity. Not built: no documented priors yet.</p></div><span class="status pending">framework only</span></article>
       </div>
     </section>
 
@@ -201,7 +204,7 @@
             </table>
           </div>
           <div class="explorer-foot">
-            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database &middot; retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4.</span>
+            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database &middot; retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED's CC BY 4.0 grant: reuse is subject to EPB's terms.</span>
             <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_registry_seed.csv">CSV firms &#8599;</a>
             <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_product_links_seed.csv">CSV links &#8599;</a>
           </div>
@@ -222,8 +225,8 @@
         <article><span>04</span><h3>Interpretation limits</h3><p>Scores are diagnostics, not causal estimates, guarantees, credit ratings or investment recommendations.</p></article>
       </div>
       <div class="method-actions">
-        <a class="primary-button small" href="BEOED_Companion_Guide_v0.2.2.pdf">Methodology &amp; navigation guide</a>
-        <a class="text-button" href="methodology.html">Technical methodology &rarr;</a>
+        <a class="primary-button small" href="methodology.html">Technical methodology</a>
+        <a class="text-button" href="https://github.com/SyedBasher/bangladesh-export-execution-db/releases">Data files (GitHub Releases) &rarr;</a>
         <a class="text-button" href="data_dictionary.html">Data dictionary &rarr;</a>
         <a class="text-button" href="sources_licensing.html">Sources &amp; licensing &rarr;</a>
       </div>
@@ -253,7 +256,7 @@
 
   <footer>
     <div class="shell footer-grid">
-      <div><strong>BEOED</strong><p>Bangladesh Export Opportunity &amp; Execution Database</p><p class="build-stamp">v0.2.2 &middot; BACI 202601 &middot; HS2012 &middot; 2012&ndash;2024</p></div>
+      <div><strong>BEOED</strong><p>Bangladesh Export Opportunity &amp; Execution Database</p><p class="build-stamp">v0.3.0 &middot; BACI 202601 &middot; HS2012 &middot; 2012&ndash;2024</p></div>
       <div><span>Research data product</span><p>Independent analysis &middot; not an official government database</p></div>
       <div class="footer-links"><a href="https://github.com/SyedBasher/bangladesh-export-execution-db">GitHub</a><a href="methodology.html">Method</a><a href="#access">Access</a></div>
     </div>

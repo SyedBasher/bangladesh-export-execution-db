@@ -322,3 +322,23 @@ the third-round run. `product_market_latest.parquet` (171,260 rows) now carries
 non-missing) and `durable_entry_score_basis`. The 6,904 missing rows are all pairs already
 at or above the entry threshold. Public/private boundary re-checked on the rewritten public
 files: no private columns. Tests: 178 passed.
+
+## Phase 5 — release v0.3.0 prepared, not pushed (2026-12-11)
+
+**Owner's decisions (2026-12-11).** Version v0.3.0; the four parts are called layers
+(trade core, complexity, firm registry, value capture), not v0.1-v0.4. Data licence CC BY
+4.0 for BEOED's own public outputs and the open extract, attributing CEPII BACI; the
+EPB-derived firm registry seed excluded from the grant; recorded in
+`LICENSING_DECISIONS.md`, pending legal confirmation before the first public push. Open
+extract without the `.pkl` model objects. Publishing proposal implemented; `build.yml`
+retired, `release.yml` replaced.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `scripts/stage_release.py`: stages an allowlist of public files, the manifest, the open extract and `SHA256SUMS` in `release/staged/`. Stops, staging nothing, if `qa_pass` is not true or if any file under `data/public/` or any extract panel carries a private column (the Phase 3 boundary pattern, now in code rather than in `logs/`). | Owner's decision: publish from a checked, checksummed allowlist. | `tests/test_stage_release.py` (5 tests) |
+| 2026-12-11 | Open extract `beoed_v0.3.0_open_extract.zip`: three panels (Parquet and Stata), validation and QA reports, price index, `git archive` of the release commit, README and licence note from `release/open_extract/`. No `.pkl`. | Hinrich commitment: panel, model outputs and code published openly. | `test_staging_publishes_only_the_allowlist_and_checksums_it`, `test_extract_refuses_a_scored_panel` |
+| 2026-12-11 | `full_build.yml` runs `stage_release.py` after the manifest and uploads `release/staged/` as artifact `beoed-release`; still `contents: read`. `release.yml` is now manual only: takes a named successful build run's artifact, re-checks checksums, `qa_pass`, version and contents, and creates a draft release; `contents: write` in that job only. `build.yml` deleted. | Owner's decision on `proposals/full_build_publishing.md`. | Not testable locally; the shell checks are in the workflow. |
+| 2026-12-11 | `write_manifest.py` takes the version from `pyproject.toml` (`beoed_version`, replacing `beoed_schema_version: v0.1.3`) and states the release status, including that the tariff layer is not released and value capture is not built. | Version labels disagreed (0.1.0, v0.1.4, v0.2.2, v0.1.3). | `test_manifest_lists_only_existing_files_with_their_hashes` (now also checks the version) |
+| 2026-12-11 | Version v0.3.0 in `pyproject.toml`, `CITATION.cff` (licence added; `date-released` removed until the release is published), the site (stamp, JSON-LD, layer names) and the manifest. The site's two links to `BEOED_Companion_Guide_v0.2.2.pdf`, which does not exist, now point to the methodology page. | Labels must describe what exists. | — |
+| 2026-12-11 | `.gitignore`: staged release files, the sample CSVs and the model reports are release assets, not committed. | Consistent with the existing rule that built outputs go to Releases. | — |
+| 2026-12-11 | Firm registry seed files rebuilt by the repair run were restored to their committed versions: the CSV/JSON differed only in line endings, the `.dta`/`.xlsx` only in embedded timestamps. | Keep rebuild noise out of the push. | — |

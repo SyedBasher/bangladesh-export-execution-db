@@ -3,6 +3,7 @@ from pathlib import Path
 import datetime
 import hashlib
 import json
+import tomllib
 ROOT=Path(__file__).resolve().parents[1]
 paths={
  'public_latest':'data/public/beoed_public_latest.parquet',
@@ -36,14 +37,21 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _version(root: Path) -> str:
+    with (root / 'pyproject.toml').open('rb') as f:
+        return 'v' + tomllib.load(f)['project']['version']
+
+
 def build_manifest(root: Path = ROOT) -> dict:
     """Only files that exist are listed, each with its size and SHA-256."""
     manifest = {
         'built_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'baci_release': '202601',
         'hs_revision': 'HS2012',
-        'beoed_schema_version': 'v0.1.3',
-        'release_status': 'QA build; not a public opportunity ranking',
+        'beoed_version': _version(root),
+        'release_status': ('research release; not a public opportunity ranking; '
+                           'tariff layer is a pilot (pilot_unreconciled) and is not released; '
+                           'value-capture layer not built (no documented priors)'),
         'files': {},
     }
     for k, rel in paths.items():

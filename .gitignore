@@ -15,3 +15,7 @@ data/public/*.dta
 data/public/*.duckdb
 data/public/*.parquet
 data/public/*.csv.gz
+data/public/*_sample.csv
+models/*.json
+# Staged release assets (scripts/stage_release.py). release/open_extract/ is tracked.
+release/staged/

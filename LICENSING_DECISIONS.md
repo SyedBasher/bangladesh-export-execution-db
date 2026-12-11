@@ -18,21 +18,24 @@ Do not assume one licence covers all v0.2/v0.4 sources. Each source adapter pres
 ## Commercial principle
 The proprietary value of BEOED should come primarily from **manufactured diagnostics, model vintages, validation history, constraint analysis and client-specific execution layers**, not from reselling third-party raw data.
 
-## Downstream licence for BEOED's own outputs — decision required
+## Downstream licence for BEOED's own outputs — decided 2026-12-11
 
-Source code is licensed under MIT (see LICENSE). The licence for the *data* BEOED
-publishes has not yet been set, and until it is, the public files carry no explicit grant.
-The two workable positions are:
+**Status: pending legal confirmation before the first public push.**
 
-- **CC BY 4.0** on the public files. Maximises citation, dataset-search indexing and
-  institutional reuse, and is the norm for research data products. It permits commercial
-  reuse by others, so it protects the commissioned layers only insofar as those layers are
-  never published.
-- **CC BY-NC 4.0** on the public files. Keeps commercial reuse gated while leaving academic
-  and policy use open. It is less well received by open-data aggregators and can complicate
-  reuse by consultancies working for public clients.
+Owner's decision, 2026-12-11:
 
-CEPII distributes BACI under the Etalab Open Licence 2.0, which permits commercial reuse
-with attribution and does not force either choice for derived work. This is a commercial
-and legal decision rather than a technical one and should be confirmed with a lawyer before
-the first public data release.
+- **CC BY 4.0** (<https://creativecommons.org/licenses/by/4.0/>) for BEOED's own public
+  outputs (the public data files attached to GitHub Releases) and for the open analytical
+  extract (panels, model outputs, price index, documentation). Reuse must attribute BEOED
+  and CEPII BACI, which CEPII distributes under the Etalab Open Licence 2.0.
+- **Excluded from that grant:** the firm registry seed derived from the Bangladesh Export
+  Promotion Bureau's public Exporter Database (`data/public/firm_registry/`,
+  `docs/BEOED_Firm_Capability_Registry_Seed.xlsx`, `docs/assets/firm_registry.json`,
+  `docs/assets/firm_product_links.json`). It is a research demonstration; its reuse is
+  subject to EPB's terms (see the EPB section above).
+- Source code stays under MIT (`LICENSE`).
+
+Before this decision the two positions considered were CC BY 4.0 (maximises citation,
+indexing and institutional reuse; permits commercial reuse by others) and CC BY-NC 4.0
+(keeps commercial reuse gated; less well received by open-data aggregators). The decision
+should be confirmed with a lawyer before the first public data release.

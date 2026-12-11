@@ -49,31 +49,32 @@ jobs:
           path: data/raw/BACI_HS12_V202601.zip
           key: baci-hs12-v202601
 
-      - name: Build v0.1 trade/execution core
+      - name: Build trade core layer
         run: python scripts/build_all.py
-      - name: Build v0.2 internally-derived complexity/product-space layer
+      - name: Build complexity layer
         run: python scripts/build_v02.py
-      - name: Build v0.3 public firm-capability seed and private candidate links
+      - name: Build firm registry layer (public seed, private candidate links)
         run: python scripts/build_v03.py
-      - name: Build v0.4 if documented priors have been supplied
+      - name: Build value-capture layer if documented priors have been supplied
         shell: bash
         run: |
           if [ -s data/external/value_capture_priors.csv ]; then
             python scripts/build_v04.py
           else
-            echo 'v0.4 skipped: no documented value_capture_priors.csv supplied.'
+            echo 'Value-capture layer skipped: no documented value_capture_priors.csv supplied.'
           fi
       - name: Run release QA gate
         run: python scripts/run_qa.py
       - name: Write manifest
         run: python scripts/write_manifest.py
+      # Stops, and stages nothing, unless qa_pass is true and no file under data/public
+      # (nor any panel in the open extract) carries a private column. Stages an explicit
+      # allowlist, the open extract and SHA256SUMS in release/staged/.
+      - name: Stage release files
+        run: python scripts/stage_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: beoed-full-build-${{ github.run_number }}
+          # Fixed name: the "Publish draft release" workflow downloads it by run ID.
+          name: beoed-release
           if-no-files-found: error
-          path: |
-            data/public/**
-            data/derived/v02/**
-            models/validation_report.json
-            models/qa_report.json
-            release_manifest.json
+          path: release/staged/

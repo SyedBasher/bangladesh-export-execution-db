@@ -1,6 +1,46 @@
 # Changelog
 
-## Unreleased — first production build on BACI 202601, owner's decisions of 2026-12-11
+## v0.3.0 — first production build on BACI 202601 (not yet published)
+
+The first release built end to end on CEPII BACI 202601 (HS2012, 2012-2024). The four
+layers are now named rather than numbered (trade core, complexity, firm registry, value
+capture) so they are not confused with release numbers. The value-capture layer is not
+built (no documented priors), and the tariff layer stays a pilot outside the release.
+
+**Release and publishing**
+- Data files are attached to the GitHub Release, with `SHA256SUMS`; nothing large is
+  committed. `scripts/stage_release.py` stages an explicit allowlist and stops, staging
+  nothing, if QA has not passed or if any public file or extract panel carries a private
+  column.
+- New open analytical extract `beoed_v0.3.0_open_extract.zip`: the entry, selection and
+  survival panels (Parquet and Stata), the validation and QA reports, the price index and
+  the code of the release commit. Fitted model objects are not included.
+- `full_build.yml` stays read-only and keeps the staged files as a run artifact. The new
+  `release.yml` is manual: it takes the artifact of a named successful build run, re-checks
+  checksums, the QA flag and the version, and creates a draft release with write
+  permission in that job only. `build.yml` is retired.
+- Licence: CC BY 4.0 for BEOED's own public outputs and the extract, attributing CEPII
+  BACI; the EPB-derived firm registry seed is excluded from that grant. Pending legal
+  confirmation (`LICENSING_DECISIONS.md`).
+- `release_manifest.json` lists only files that exist, with size and SHA-256, and carries
+  the version from `pyproject.toml`. `run_local_build.py` reports the value-capture stage
+  as skipped, not failed, when there are no priors.
+- Version labels aligned at v0.3.0 (`pyproject.toml`, `CITATION.cff`, site, manifest). The
+  site's links to a guide PDF that did not exist now point to the methodology page.
+
+**Tariff engine (pilot; status `pilot_unreconciled`)**
+- Duty parsing: TARIC compound and specific duties (`12.8 % + 176.8 EUR DTN`, agricultural
+  components) are refused rather than read as their percentage.
+- A preference whose eligibility is not evidenced gets no rate, with status
+  `scheme_eligibility_unverified`.
+- Every output row carries `reconciliation_status`; the gate runs before anything is
+  written, and nothing is labelled reconciled unless the gate passed for that row.
+- The WITS fetcher archives response bytes untouched (hashes now match on Windows) and
+  carries no contact address unless `BEOED_CONTACT` is set; the pilot's `--live` reads
+  that archive instead of re-querying; observation-level attributes in live WITS
+  responses are parsed. Details in `BUILD_STATUS.md`.
+
+**Model and screening changes (owner's decisions of 2026-12-11)**
 
 - Product percentiles: `product_scale_pct` is 0 below the USD 100,000 active-product floor
   and `product_breadth_pct` is 0 with no destinations; the rest are ranked among

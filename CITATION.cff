@@ -7,14 +7,14 @@ abstract: >-
   comparative advantage and product-space adjacency, and observed firm-product
   registrations. Built from CEPII BACI 202601 (HS2012, 2012-2024) and the
   Bangladesh Export Promotion Bureau public exporter database.
+license: CC-BY-4.0
 type: dataset
 authors:
   - family-names: Basher
     given-names: Syed Abul
     email: syed.basher@gmail.com
     website: "https://syedbasher.github.io"
-version: "v0.1.4"
-date-released: "2026-09-09"
+version: "v0.3.0"
 url: "https://syedbasher.github.io/bangladesh-export-execution-db/"
 repository-code: "https://github.com/SyedBasher/bangladesh-export-execution-db"
 keywords:

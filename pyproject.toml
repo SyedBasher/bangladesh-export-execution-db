@@ -1,6 +1,6 @@
 [project]
 name = "beoed"
-version = "0.1.0"
+version = "0.3.0"
 description = "Bangladesh Export Opportunity & Execution Database build pipeline"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,28 +1,61 @@
-name: Publish data release
+name: Publish draft release
+# Manual only. Takes the staged files of a named, successful "Full BEOED build" run, checks
+# them again, and creates a DRAFT GitHub Release. Nothing is rebuilt here, so what is
+# published is exactly what that run built and checked. The owner reviews the draft and
+# presses "Publish" on GitHub.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, e.g. v0.1.0
+        description: Release tag, e.g. v0.3.0 (must equal the version in pyproject.toml)
+        required: true
+      run_id:
+        description: ID of the successful "Full BEOED build" run whose files are published
         required: true
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # this job only: create the draft release
+      actions: read     # download the build run's artifact
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - name: Run tests
-        run: python -m pytest -q
-      - run: python scripts/build_all.py
-      - name: Create release and upload public assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+      - name: Check the inputs and the build run
+        shell: bash
         run: |
-          gh release create "$TAG" --title "BEOED $TAG" --notes "Versioned public research release. See methodology and data dictionary before use." || true
-          gh release upload "$TAG" data/public/beoed_public_latest.parquet data/public/beoed_public_latest.csv.gz data/public/beoed_public_latest.dta data/public/beoed_public_sample.csv data/public/beoed_public.duckdb --clobber
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v0.3.0"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "run_id must be a number"; exit 1; }
+          info=$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,conclusion,headSha)
+          echo "$info"
+          [ "$(jq -r .workflowName <<<"$info")" = "Full BEOED build" ] || { echo "Not a Full BEOED build run"; exit 1; }
+          [ "$(jq -r .conclusion <<<"$info")" = "success" ] || { echo "That run did not succeed"; exit 1; }
+          echo "HEAD_SHA=$(jq -r .headSha <<<"$info")" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+
+      - name: Download the run's staged files
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name beoed-release --dir staged
+
+      - name: Re-check checksums, QA flag, version and contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd staged && sha256sum -c SHA256SUMS)
+          [ "$(jq -r .qa_pass staged/release_manifest.json)" = "true" ] || { echo "qa_pass is not true"; exit 1; }
+          [ "$(jq -r .beoed_version staged/release_manifest.json)" = "$TAG" ] || { echo "Tag does not match the build's version"; exit 1; }
+          test -f "release_notes/$TAG.md" || { echo "No release_notes/$TAG.md at the built commit"; exit 1; }
+          if ls staged | grep -Eiq '\.pkl$|private|tariff'; then echo "Refusing: a file that must not be published is staged"; exit 1; fi
+          if unzip -l staged/*_open_extract.zip | grep -Eiq '\.pkl$'; then echo "Refusing: a model object is in the extract"; exit 1; fi
+
+      - name: Create the draft release
+        run: |
+          gh release create "$TAG" --draft --target "$HEAD_SHA" \
+            --title "BEOED $TAG" --notes-file "release_notes/$TAG.md" staged/*

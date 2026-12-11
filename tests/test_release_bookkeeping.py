@@ -30,7 +30,9 @@ def test_manifest_lists_only_existing_files_with_their_hashes(tmp_path):
     f = tmp_path / "models" / "qa_report.json"
     f.parent.mkdir(parents=True)
     f.write_bytes(json.dumps({"qa_pass": True}).encode("utf-8"))
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "9.9.9"\n', encoding="utf-8")
     m = mod.build_manifest(tmp_path)
+    assert m["beoed_version"] == "v9.9.9"
     assert set(m["files"]) == {"qa"}
     entry = m["files"]["qa"]
     assert entry["sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
