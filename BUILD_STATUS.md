@@ -566,3 +566,12 @@ languages, at 160 px beside the heading on desktop and 104 px above it on phones
 (`scripts/build_site.py`, `docs/assets/site.css`). Site re-rendered with `--render-only`;
 194 tests pass; checked in a local browser at desktop and phone width, both languages, no
 console errors, no sideways scrolling.
+
+**Pushed (2026-12-11, owner's approval).** `main` pushed at `4c5c9a3`; Pages built that
+commit. On https://roptani.mangroveintel.com/ the badge file returns 200 and the Bangla
+homepage carries the homepage badge and the new wording.
+
+**Header logo (2026-12-11, owner's instruction).** The full badge
+(`docs/assets/logo/roptani-badge-256.png`) replaces the sail icon and the text wordmark at
+the top left of the header on every page (56 px; 48 px on phones). The footer is unchanged.
+Checked locally at desktop and phone width, both languages, no sideways scrolling.

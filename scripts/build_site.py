@@ -237,8 +237,7 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
     <div class="topbar-inner">
       <div class="brand">
         <a class="brand-home" href="{home}" aria-label="{esc(t.get("nav.home_label"))}">
-          <img src="{root}assets/roptani-mark.svg" width="32" height="32" alt="" />
-          <span class="brand-name">{esc(t.get("nav.brand"))}</span>
+          <img class="brand-badge" src="{root}assets/logo/roptani-badge-256.png" width="56" height="56" alt="" />
         </a>
         <a class="brand-by" href="{MANGROVE_URL}">{esc(t.get("nav.by"))}</a>
       </div>
