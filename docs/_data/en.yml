@@ -63,6 +63,8 @@ example:
   summaries:
     established_product_market_gap: "Bangladesh already makes and sells this product at scale. {country} buys a lot of it, and very little comes from Bangladesh."
   disclaimer: "A screening result, not a recommendation. It does not cover tariffs, standards or buyers."
+  download: "Download the 25 examples of this kind (CSV)"
+  all_free: "All free files"
   hs_note: ""
   billion: "USD {x} billion"
   million: "USD {x} million"

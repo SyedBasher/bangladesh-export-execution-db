@@ -575,3 +575,14 @@ homepage carries the homepage badge and the new wording.
 (`docs/assets/logo/roptani-badge-256.png`) replaces the sail icon and the text wordmark at
 the top left of the header on every page (56 px; 48 px on phones). The footer is unchanged.
 Checked locally at desktop and phone width, both languages, no sideways scrolling.
+
+**Homepage layout (2026-12-11, owner's instructions; not pushed).** The large badge beside
+the homepage heading is removed (the header badge stays). Header border stronger, after the
+Mangrove sites: 5 px colour stripe on top, a 3 px navy rule and a gold line beneath. The
+footer has the same navy-and-gold strip on top. The free example card moves up to sit right
+under the heading, with a gold "free preview" tag, a stronger frame and two links: the
+25-row CSV it comes from (the `v0.3.0` release asset
+`beoed_established_product_market_gaps_preview.csv`) and the release's file list. New
+strings `example.download` and `example.all_free` in both `en.yml` and `bn.yml`. Spacing
+between blocks reduced (sections 76 → 48 px, hero 84/52 → 44/30 px, phones 52 → 36 px).
+No PDF of the free results exists; one would be a new feature and is not built.

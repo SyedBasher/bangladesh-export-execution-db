@@ -350,6 +350,7 @@ def example_card(t: Text, f: dict) -> str:
     ]
     body = "\n".join(f'            <tr><th scope="row">{k}</th><td>{v}</td></tr>' for k, v in rows)
     hs_note = t.get("example.hs_note")
+    sample_url = f'{RELEASES_URL}/download/{f["version"]}/{Path(EXAMPLE_PREVIEW).name}'
     hs_note = f'\n          <p class="example-note">{esc(hs_note)}</p>' if hs_note else ""
     return f"""    <section class="section shell example-section" aria-labelledby="example-title">
       <div class="example-card">
@@ -366,6 +367,8 @@ def example_card(t: Text, f: dict) -> str:
         <div class="example-foot">
           <p class="example-summary">{esc(t.get("example.summaries")[ex["screening_class"]].format(country=country))}</p>
           <p class="example-note">{esc(t.get("example.disclaimer"))}</p>{hs_note}
+          <p class="example-actions"><a class="primary-button" href="{sample_url}">{esc(t.get("example.download"))}</a>
+          <a class="text-button" href="{RELEASES_URL}/tag/{esc(f["version"])}">{esc(t.get("example.all_free"))} &#8599;</a></p>
         </div>
       </div>
     </section>
@@ -394,16 +397,15 @@ def homepage(t: Text, f: dict) -> str:
 {header(t, root, "./", other, True)}
   <main id="top">
     <section class="hero shell">
-      <div>
-        <h1>{esc(t.get("hero.h1"))}</h1>
-        <p class="lede">{esc(t.get("hero.lede"))}</p>
-        <div class="hero-actions">
-          <a class="primary-button" href="#access">{esc(t.get("hero.cta_free"))}</a>
-          <a class="secondary-button" href="{mail}">{esc(t.get("hero.cta_contact"))}</a>
-        </div>
+      <h1>{esc(t.get("hero.h1"))}</h1>
+      <p class="lede">{esc(t.get("hero.lede"))}</p>
+      <div class="hero-actions">
+        <a class="primary-button" href="#access">{esc(t.get("hero.cta_free"))}</a>
+        <a class="secondary-button" href="{mail}">{esc(t.get("hero.cta_contact"))}</a>
       </div>
-      <img class="hero-badge" src="{root}assets/logo/roptani-badge-256.png" width="160" height="160" alt="{esc(t.get("meta.logo_alt"))}" />
     </section>
+
+{example_card(t, f)}
 
     <section class="metrics shell" aria-label="{esc(t.get("scale.label"))}">
       <div><strong>{num(sc["products"])}</strong><span>{esc(t.get("scale.products"))}</span></div>
@@ -429,7 +431,6 @@ def homepage(t: Text, f: dict) -> str:
       </div>
     </section>
 
-{example_card(t, f)}
     <section id="how" class="section how-section" aria-labelledby="how-title">
       <div class="shell">
         <h2 id="how-title">{esc(t.get("how.h2"))}</h2>
