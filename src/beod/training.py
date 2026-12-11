@@ -9,6 +9,7 @@ from .features import (
     add_experience_features,
     add_absolute_model_features,
     add_model_growth_feature,
+    DEFAULT_ACTIVE_PRODUCT_MIN_USD,
 )
 
 DEFAULT_HORIZON = 3
@@ -21,12 +22,14 @@ def _idx(price_index: dict[int, float] | None, year: int) -> float | None:
     return price_index.get(int(year))
 
 
-def _add_model_features(df: pd.DataFrame, *, prod_usd: str, prod_dest: str, dest_usd: str) -> pd.DataFrame:
+def _add_model_features(df: pd.DataFrame, *, prod_usd: str, prod_dest: str, dest_usd: str,
+                        active_product_min_usd: float = DEFAULT_ACTIVE_PRODUCT_MIN_USD) -> pd.DataFrame:
     out = add_experience_features(
         df,
         product_exports_col=prod_usd,
         product_destinations_col=prod_dest,
         destination_exports_col=dest_usd,
+        active_product_min_usd=active_product_min_usd,
     )
     out = add_absolute_model_features(
         out,
@@ -84,6 +87,7 @@ def make_transition_panel(
     price_index: dict[int, float] | None = None,
     min_market_usd: float = 5_000_000,
     horizon: int = DEFAULT_HORIZON,
+    active_product_min_usd: float = DEFAULT_ACTIVE_PRODUCT_MIN_USD,
 ) -> pd.DataFrame:
     """Construct pre-entry product-market observations.
 
@@ -152,7 +156,8 @@ def make_transition_panel(
             base_price_index=_idx(price_index, y - 5),
             current_price_index=_idx(price_index, y),
         )
-        df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd")
+        df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd",
+                                 active_product_min_usd=active_product_min_usd)
         df["feature_year"] = y
         frames.append(df)
     con.close()
@@ -167,6 +172,7 @@ def make_selection_panel(
     min_market_usd: float = 5_000_000,
     horizon: int = DEFAULT_HORIZON,
     persistence_min_years: int = DEFAULT_PERSISTENCE_MIN_YEARS,
+    active_product_min_usd: float = DEFAULT_ACTIVE_PRODUCT_MIN_USD,
 ) -> pd.DataFrame:
     """Every market eligible to enter at y, whether or not it did, plus the persistence outcome.
 
@@ -260,7 +266,8 @@ def make_selection_panel(
             base_price_index=_idx(price_index, y - 6),
             current_price_index=_idx(price_index, y - 1),
         )
-        df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd")
+        df = _add_model_features(df, prod_usd="prod_usd", prod_dest="prod_dest", dest_usd="dest_usd",
+                                 active_product_min_usd=active_product_min_usd)
         frames.append(df)
     con.close()
     return _ordered(frames)

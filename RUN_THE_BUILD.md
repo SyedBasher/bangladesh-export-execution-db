@@ -141,9 +141,11 @@ AUC for `entry_probability_3y` and `persistence_probability_3y`. An AUC near 0.5
 features carry no signal; something implausibly high, above roughly 0.95, usually means
 information has leaked from the outcome into a feature, and is a reason to stop rather than
 celebrate. The `feature_ablation` block shows what each family of features contributes on its
-own. The `selection` block reports the correlation between the entry and persistence
-equations — if it is far from zero and significant, persistence estimated on entrants alone
-would have been biased, and the two-equation treatment was earning its keep.
+own. The `selection` block reports the estimated correlation between the entry and persistence
+equations, with a pair-clustered interval. That estimate holds only under the exclusion
+restriction named in the same block, and the `offset_sensitivity` entry shows how small a
+direct effect of the excluded variables on persistence would bring it to zero. Do not read
+it as a finding that selection is present or absent.
 
 `models/qa_report.json` says which release gates passed. The thresholds in `config/build.yml`
 were set before anyone had seen a real distribution, so some of them are likely to be wrong in

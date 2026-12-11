@@ -21,6 +21,16 @@ SCREENING_CLASSES = (
     "exploratory",
 )
 
+# Classes that appear in the full public table but in no ranked list or sample (owner's
+# decision, 2026-12-11). Exploratory rows carry no capability evidence, excluded rows are
+# out of scope, and the latent endowment/recycling class depends on resources or waste
+# streams the trade data cannot see.
+UNRANKED_CLASSES = (
+    "exploratory",
+    "excluded_regulated_product",
+    "latent_endowment_recycling_or_other_requires_validation",
+)
+
 CAPABILITY_STATUSES = (
     "established_rca",
     "emerging_observed",
@@ -177,7 +187,11 @@ def add_capability_evidence(df: pd.DataFrame) -> pd.DataFrame:
         default="minimal_or_none",
     )
     imports = pd.to_numeric(out.get("bd_product_imports_usd"), errors="coerce").fillna(0)
-    out["import_dominance_flag"] = (cur >= 1_000_000) & (imports >= 5_000_000) & (imports >= 5 * cur)
+    # Any positive exporter whose imports of the product are at least USD 5 million and at
+    # least five times its exports. Up to the first production build the flag also required
+    # exports of USD 1 million, which left out the clearest cases: passenger cars
+    # (HS 870390) had imports 786 times exports and no flag. Owner's decision, 2026-12-11.
+    out["import_dominance_flag"] = (cur > 0) & (imports >= 5_000_000) & (imports >= 5 * cur)
     return out
 
 

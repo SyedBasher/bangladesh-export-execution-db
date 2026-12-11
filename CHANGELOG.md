@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — first production build on BACI 202601, owner's decisions of 2026-12-11
+
+- Product percentiles: `product_scale_pct` is 0 below the USD 100,000 active-product floor
+  and `product_breadth_pct` is 0 with no destinations; the rest are ranked among
+  themselves. Changes `product_experience` and `trade_familiarity_index`; the entry and
+  persistence models were refitted and revalidated.
+- `import_dominance_flag` no longer requires USD 1 million of exports. Informational in
+  this release: no screening class changes.
+- No global ranked list. `beoed_public_sample.csv` is dropped;
+  `beoed_public_screening_v02_sample.csv` is the single public sample, ranked within
+  screening class, without the exploratory, excluded and latent endowment/recycling classes.
+- Selection model: pair-clustered sandwich inference replaces the likelihood-ratio
+  p-value; a sensitivity analysis reports the direct effect of destination gravity on
+  persistence at which `rho` reaches zero. `rho` is reported as conditional on the
+  exclusion restriction, not as a finding. The durable-entry score is labelled uncorrected.
+- Figures and the record of each change are in `BUILD_STATUS.md`.
+
 ## v0.2.2 — duty-expression parsing and extract normalisation
 
 The step between downloading an EU extract and running the reconciliation gate. Both new

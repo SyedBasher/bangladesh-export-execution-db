@@ -38,3 +38,45 @@ def test_experience_ranks_unique_entities_not_repeated_rows():
     assert out.groupby('hs6')['product_experience'].nunique().max() == 1
     assert out.groupby('destination_code')['destination_familiarity'].nunique().max() == 1
     assert out.loc[out.destination_code.eq(3),'destination_familiarity'].iloc[0] == 1.0
+
+
+def _products(exports, destinations):
+    n = len(exports)
+    return pd.DataFrame({
+        'hs6': [f'{i:06d}' for i in range(n)],
+        'destination_code': 1,
+        'bd_product_exports_usd': exports,
+        'bd_product_destinations': destinations,
+        'bd_destination_exports_usd': 1e6,
+    })
+
+
+def test_products_below_the_active_floor_get_zero_scale():
+    """Option C: a small positive export must not rank high because most products are zero."""
+    exports = [0.0] * 6 + [50_000.0, 99_999.0, 100_000.0, 300_000.0, 5e6, 2e9]
+    dests = [0] * 6 + [1, 2, 3, 4, 20, 90]
+    out = add_experience_features(_products(exports, dests)).set_index('hs6')
+    scale = out['product_scale_pct'].tolist()
+    assert scale[:8] == [0.0] * 8                       # zero and below-floor exporters
+    assert scale[8:] == [0.25, 0.5, 0.75, 1.0]          # ranked among active products only
+    breadth = out['product_breadth_pct'].tolist()
+    assert breadth[:6] == [0.0] * 6                     # no destinations, no breadth
+    assert breadth[6:] == [i / 6 for i in range(1, 7)]  # ranked among products with any
+    expected = [0.75 * a + 0.25 * b for a, b in zip(scale, breadth)]
+    assert out['product_experience'].tolist() == expected
+    # Under the old rule the USD 50,000 product outranked the six zero exporters and so
+    # stood above the median; now it carries only its breadth.
+    assert out['product_experience'].iloc[6] < 0.05
+
+
+def test_active_floor_is_configurable_and_the_same_in_training_and_snapshot():
+    import inspect
+    from beod import training, build_core
+    df = _products([50_000.0, 200_000.0, 900_000.0], [1, 2, 3])
+    low = add_experience_features(df, active_product_min_usd=10_000)
+    assert (low['product_scale_pct'] > 0).all()
+    high = add_experience_features(df, active_product_min_usd=500_000)
+    assert high['product_scale_pct'].tolist() == [0.0, 0.0, 1.0]
+    for fn in (training.make_transition_panel, training.make_selection_panel,
+               build_core.build_latest_snapshot):
+        assert 'active_product_min_usd' in inspect.signature(fn).parameters

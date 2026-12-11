@@ -228,7 +228,8 @@ def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024
                           growth_base_min_usd: float = 1_000_000,
                           metadata_dir: Path | None = None,
                           price_index: dict[int, float] | None = None,
-                          entry_usd: float = 100_000):
+                          entry_usd: float = 100_000,
+                          active_product_min_usd: float = 100_000):
     """Build the latest-year product-market snapshot.
 
     ``min_market_usd``, ``growth_base_min_usd`` and ``entry_usd`` are expressed in
@@ -294,7 +295,7 @@ def build_latest_snapshot(agg_dir: Path, out_file: Path, latest_year: int = 2024
         np.log1p(pd.to_numeric(df["bd_product_exports_usd"],errors="coerce").fillna(0).clip(lower=0))
         - np.log1p(pd.to_numeric(df["bd_product_imports_usd"],errors="coerce").fillna(0).clip(lower=0))
     )
-    df = add_experience_features(df)
+    df = add_experience_features(df, active_product_min_usd=active_product_min_usd)
     df = add_absolute_model_features(df)
     df["log_market_usd"] = np.log1p(df["destination_market_usd"])
     # The predictive layer is scored on the same growth construction it was fitted on,

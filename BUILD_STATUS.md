@@ -3,10 +3,28 @@
 ## Handoff — read this first (2026-12-11)
 
 **Where things stand.** Phases 1-3 of the first production build are done, on local branch
-`apply-v0.2.3` (nothing pushed). The full build on BACI 202601 runs and passes QA; the
-current output is from `logs/build_20261210T233712Z.log`. 142 tests pass. Data outputs in
-`data/public/`, `data/private/` and `models/` are local and not committed. Phase 3
-diagnostics and their outputs are in `logs/phase3/` (local, not committed).
+`apply-v0.2.3` (nothing pushed). The owner's decisions on the five open proposals were
+applied on 2026-12-11 and the build was rerun; see "Phase 3, third round" at the end of
+this file for what changed and the before/after figures. The full build on BACI 202601
+runs and passes QA; the current output is from `logs/build_20261211T000649Z.log`. 152 tests pass. Data
+outputs in `data/public/`, `data/private/` and `models/` are local and not committed.
+Phase 3 diagnostics and their outputs are in `logs/phase3/` (local, not committed).
+
+**One file needs regenerating before Phase 5.** `data/private/product_market_latest.parquet`
+currently lacks the entry, persistence and durable-entry columns. A second, confirming
+rebuild (`logs/build_20261211T002913Z.log`) was stopped by the system for low memory during
+the core stage, after it had rewritten that file's first draft and before it scored it.
+Every other output (models, both reports, all public files, `product_market_v02.parquet`)
+is from the complete run. The stopped run would have changed no figure, only the wording
+of one sentence in the report for the model without the exclusion (it now warns that the
+Wald interval is unreliable there). To repair: `run_local_build.py --from core`, about
+20 minutes, with other heavy jobs closed.
+
+**Selection is not a finding.** `rho` = -0.51 holds only under the destination-gravity
+exclusion, and a direct effect of gravity on persistence about half the size of its effect
+on entry brings it to zero. Do not describe selection as present or absent anywhere until
+the owner has reviewed the sensitivity analysis. The durable-entry score is uncorrected
+and labelled so.
 
 **Phase 4 starts here: the tariff layer pilot.** Nothing in Phase 4 has been run. Before
 running anything, re-read the tariff findings from the Phase 1 review (below, "Tariff
@@ -38,43 +56,28 @@ Then:
 - The synthetic fixture outputs shipped in the v0.2.3 zip were deleted; they carried
   fixture rates labelled `observed`.
 
-**Proposals awaiting the owner's decision (not applied).**
-1. *Near-zero exporters in the percentiles.* 42% of products have zero Bangladesh exports,
-   so any positive amount ranks high: cars (HS 870390, USD 0.29m exported) sit at the 85th
-   percentile of product scale. Options, measured on the current snapshot
-   (`logs/phase3/proposal_percentiles_import_dominance.out`):
-   (A) zero exporters get 0 and positives are ranked among exporters only: cars 0.74;
-   116,526 rows move more than 10 points on `trade_familiarity_index`.
-   (B) value-weighted percentile (share of Bangladesh's export value in products no larger):
-   cars 0.001; 171,029 rows move.
-   (C) products below the USD 100k active-product floor get 0: cars 0.24; 158,577 rows move.
-   No screening class changes under any option (classes do not use these percentiles), but
-   `product_experience` is an entry and persistence model feature, so any option needs a
-   refit and revalidation.
-2. *Import dominance below USD 1m of exports.* HS 870390 imports are 786 times exports, but
-   the flag requires exports of at least USD 1m. Dropping that floor (flag any positive
-   exporter with imports of at least USD 5m and at least five times exports) raises flagged
-   rows from 5,717 to 51,784 (products 70 to 808). Zero rows change screening class and
-   zero lose `complexity_upgrade_flag` (the newly flagged adjacent rows all have PCI below
-   the median). The change would be informational in this release.
-3. *Ordering of public ranked displays.* `beoed_public_sample.csv` is ranked on market
-   attractiveness alone: 3,786 of its 5,000 rows are `exploratory` and 77% have zero
-   Bangladesh exports to the destination. Proposal: no global ranked list; rank within
-   screening class only; keep `exploratory` and `excluded_regulated_product` out of ranked
-   lists (43,422 of 171,260 rows remain eligible); either drop `beoed_public_sample.csv` or
-   restrict it to non-exploratory rows ranked within class. The balanced v0.2 sample already
-   works this way and could become the single public sample. Optionally also keep
-   `latent_endowment_recycling_or_other_requires_validation` out of ranked lists.
-4. *Durable-entry score and the selection correction.* With the destination-gravity
-   exclusion, rho = -0.54 (LR = 48.7). The durable-entry score still uses the uncorrected
-   persistence model. Whether to switch it to the selection-corrected coefficients is open.
-5. *Next round, not this one:* extended gravity (Morales, Sheu and Zahler 2019, "Extended
+**Decided and applied (2026-12-11).** Percentile floor (option C), wider import-dominance
+flag, within-class public samples, selection inference and sensitivity. Details below.
+
+**Still open.**
+1. *Next round, not this one:* extended gravity (Morales, Sheu and Zahler 2019, "Extended
    gravity", Review of Economic Studies 86(6)) as a better-founded exclusion restriction.
-6. *Phase 5 leftovers already known:* `release_manifest.json` records sizes but no hashes
+   Correcting the durable-entry score for selection waits on it.
+2. *The active-product floor is nominal.* The USD 100,000 floor behind `product_scale_pct`
+   is applied as measured in the proposal, in current dollars, in every cohort and in the
+   snapshot. The entry threshold, by contrast, is converted from base-year prices, and the
+   price index moves between 85 and 112 over 2012-2024. Converting the floor too would be
+   a one-line change but was not part of the decision.
+3. *Entry calibration got worse under the floor rule* (intercept 0.25 to 0.40, Brier skill
+   0.165 to 0.132) while ranking was nearly unchanged. Entry probabilities are private and
+   the QA gate did not flag it, but it should be looked at before any probability is quoted.
+4. *Phase 5 leftovers already known:* `release_manifest.json` records sizes but no hashes
    and says schema `v0.1.3`; the site still links to a non-existent
    `BEOED_Companion_Guide_v0.2.2.pdf`; the v0.2.3 version label says v0.2.2 throughout;
    the v0.4 stage reports `FAILED` when it is merely skipped for lack of priors;
-   `.github/workflows/full_build.yml` publishing proposal.
+   `.github/workflows/full_build.yml` publishing proposal. New: `.github/workflows/build.yml`
+   and `release.yml` still name `data/public/beoed_public_sample.csv`, which is no longer
+   written; `release.yml` would fail at the upload step. Left untouched for Phase 5.
 
 ---
 
@@ -196,3 +199,73 @@ warning (persistence calibration intercept 0.64). Key figures:
 - Selection, full frame: with the exclusion rho = -0.54, LR = 48.7, p < 0.001 (the LR
   p-value treats repeated pairs as independent). Without it rho = 0.85, LR = 2.4, p = 0.12.
 - Public/private boundary: re-checked on all 18 public files; no private columns.
+
+## Phase 3, third round — owner's decisions on the open proposals (2026-12-11)
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | Percentiles, option C as measured: `product_scale_pct` is 0 below the USD 100,000 active-product floor (`thresholds.active_product_min_usd`, now wired into the build) and ranked among active products above it; `product_breadth_pct` is 0 with no destinations and ranked among products with any. Applied identically in both training panels and the snapshot. | Owner's decision. 42% of products have zero Bangladesh exports, so any positive amount ranked high (cars at the 85th percentile of scale). | `test_products_below_the_active_floor_get_zero_scale`, `test_active_floor_is_configurable_and_the_same_in_training_and_snapshot`. |
+| 2026-12-11 | `import_dominance_flag`: the USD 1m export floor is dropped. Flag = positive exports, imports at least USD 5m and at least five times exports. Informational in this release. | Owner's decision. Cars (imports 786 times exports) carried no flag. | `test_import_dominance_no_longer_needs_a_million_dollars_of_exports`. |
+| 2026-12-11 | Public displays: no global ranked list. `beoed_public_sample.csv` is no longer written and a stale copy is deleted by the build. `beoed_public_screening_v02_sample.csv` is the single public sample, ranked within class only. `exploratory`, `excluded_regulated_product` and `latent_endowment_recycling_or_other_requires_validation` are in no sample (`UNRANKED_CLASSES`). The manifest lists the sample. | Owner's decision. | `test_public_sample_ranks_within_class_and_leaves_three_classes_out`, `test_no_global_ranked_sample_is_written`. |
+| 2026-12-11 | Selection inference: the independence-based LR p-value is removed. `rho` now carries a Wald test and interval from a sandwich variance clustered by `hs6 x destination`, built from the analytic scores. The LR statistic stays as a description of fit. | Owner's decision. The same pair recurs across cohorts. | `test_scores_sum_to_the_gradient_with_weights_and_an_offset`, `test_clustering_by_pair_does_not_count_repeated_pairs_as_independent`. |
+| 2026-12-11 | Selection sensitivity: gravity enters the persistence equation as a fixed offset over a grid of direct effects; `rho` is re-estimated at each and the direct effect at which it reaches zero is reported next to the gravity coefficient in the entry equation (`selection.offset_sensitivity`). | Owner's decision. | `test_a_violated_exclusion_shows_up_as_negative_rho_and_the_offset_finds_it`, `test_offset_sensitivity_is_off_by_default_and_absent_without_an_exclusion`. |
+| 2026-12-11 | Interpretation text rewritten: `rho` is stated as conditional on the exclusion, with the direction of the main threat; no verdict on selection. The durable-entry score is labelled uncorrected (`durable_entry_score_basis` in the private snapshot and the report). | Owner's decision. | `test_report_states_rho_as_conditional_and_never_as_a_finding`. |
+
+Two choices made in applying the decisions, for the owner to confirm or change:
+
+- *One gravity index.* The exclusion covers two variables. The sensitivity analysis combines
+  them into one index with their own entry-equation coefficients, scaled to unit standard
+  deviation, so that there is a single direct effect to vary and a single entry coefficient
+  to compare it with.
+- *Positive exporters only.* The import-dominance flag requires exports above zero, as in
+  the measured proposal. A product with no exports at all is not flagged.
+
+Run: `logs/build_20261211T000649Z.log`. All required stages passed; QA passed with one warning
+(persistence calibration intercept 0.63). Before is `logs/build_20261210T233712Z.log`.
+The comparison is `logs/phase3/compare_before_after_optionC.out`.
+
+| | Before | After |
+|---|---|---|
+| Entry, out-of-time AUC (train 2017-18, test 2021) | 0.923 [0.917, 0.930] | 0.921 [0.914, 0.927] |
+| Entry, out-of-time top-5% lift | 13.51 [13.11, 13.87] | 13.21 [12.80, 13.60] |
+| Entry, pair-blocked AUC | 0.907 [0.898, 0.916] | 0.906 [0.897, 0.915] |
+| Entry, pair-blocked top-5% lift | 12.25 [11.69, 12.81] | 12.21 [11.66, 12.75] |
+| Entry, calibration intercept / Brier skill | 0.251 / 0.165 | 0.400 / 0.132 |
+| Entry split: already exporting below threshold, AUC | 0.802 [0.790, 0.814] | 0.791 [0.778, 0.802] |
+| Entry split: starting from zero, AUC | 0.837 [0.820, 0.854] | 0.836 [0.817, 0.853] |
+| Persistence, out-of-time AUC (train 2018, test 2021) | 0.702 [0.671, 0.733] | 0.695 [0.663, 0.728] |
+| Persistence, out-of-time top-5% lift | 1.24 [0.96, 1.49] | 1.32 [0.99, 1.57] |
+| Persistence, pair-blocked AUC | 0.690 [0.657, 0.724] | 0.690 [0.656, 0.724] |
+| Persistence, pair-blocked top-5% lift | 1.48 [1.12, 1.79] | 1.48 [1.15, 1.78] |
+| `rho`, with the gravity exclusion | -0.542 | -0.513 |
+| pair-clustered 95% interval | not computed | [-0.628, -0.376] |
+| LR statistic (descriptive) | 48.7 | 39.6 |
+| `rho`, without the exclusion | 0.846 | 0.780 |
+| LR statistic (descriptive) | 2.4 | 2.4 |
+
+The entry split's shares are unchanged: pairs already exporting are 7.6% of rows and 73.6%
+of entries (entry rate 12.82%); pairs starting from zero are 92.4% of rows and 26.4% of
+entries (entry rate 0.38%). The persistence out-of-time lift interval still includes 1.
+
+Selection sensitivity. The gravity index has a coefficient of 0.439 in the entry equation.
+`rho` reaches zero at a direct effect on persistence of 0.237 per standard deviation of
+the index, 0.54 times the entry coefficient. The interval for `rho` already includes zero
+at 0.4 times. The log-likelihood is -20125.4 under the exclusion and -20123.2 where `rho`
+is zero, so the data do not favour the exclusion. The full grid is in
+`docs/methodology.md` section 7.
+
+For the model without the exclusion the clustered Wald statistic (z = 9.9) and the LR
+statistic (2.4) disagree sharply. That is a symptom of weak identification, and the Wald
+interval for that model should not be used; the report says so.
+
+Screening layer, before and after: 0 of 171,260 rows change screening class.
+`import_dominance_flag` rows go from 5,717 to 51,784 (products 70 to 808);
+`complexity_upgrade_flag` rows stay at 2,233 with none lost. `trade_familiarity_index`
+moves by more than 10 points on 158,577 rows (median change -25.4). 3,934 of 4,914
+products now have a scale percentile of 0. HS 870390: scale 0.847 to 0.235, experience
+0.785 to 0.252, import-dominance flag now raised.
+
+Public samples: `beoed_public_screening_v02_sample.csv` has 5,000 rows in seven classes
+(established gap 1,708; emerging gap, adjacent downstream, adjacent process and existing
+strength 714 each; recent export signal 418; RCA signal 18). 34,593 of 171,260 rows are
+eligible for ranked lists. `beoed_public_sample.csv` no longer exists.

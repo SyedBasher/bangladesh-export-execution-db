@@ -5,6 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 paths={
  'public_latest':'data/public/beoed_public_latest.parquet',
  'public_screening_v02':'data/public/beoed_public_screening_v02.parquet',
+ 'public_sample':'data/public/beoed_public_screening_v02_sample.csv',
  'sample_established_gaps':'data/public/beoed_established_product_market_gaps_sample.csv',
  'sample_emerging_products':'data/public/beoed_emerging_products_sample.csv',
  'sample_adjacent_manufacturing':'data/public/beoed_adjacent_manufacturing_sample.csv',

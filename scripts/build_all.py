@@ -58,6 +58,9 @@ def main():
     entry_embargo=required_embargo_years(horizon)
     persistence_embargo=required_embargo_years(horizon)
     persistence_min=int(val.get('persistence_min_years',2))
+    # Products exporting less than this are not ranked on product scale (see
+    # features.add_experience_features). The same floor applies to fitting and scoring.
+    active_floor=float(thr.get('active_product_min_usd',100_000))
 
     raw=ROOT/'data'/'raw'/f"BACI_HS12_V{p['baci_version']}.zip"
     download_file(BACI_URL,raw)
@@ -88,16 +91,18 @@ def main():
         min_market_usd=thr['min_destination_product_market_usd'],
         growth_base_min_usd=thr.get('growth_base_min_usd',1_000_000),
         metadata_dir=metadata,price_index=pidx,entry_usd=thr['entry_usd'],
+        active_product_min_usd=active_floor,
     )
 
     entry_panel=make_transition_panel(
         agg,p['years'],thr['entry_usd'],price_index=pidx,
         min_market_usd=thr['min_destination_product_market_usd'],horizon=horizon,
+        active_product_min_usd=active_floor,
     )
     selection_panel=make_selection_panel(
         agg,p['years'],thr['entry_usd'],price_index=pidx,
         min_market_usd=thr['min_destination_product_market_usd'],horizon=horizon,
-        persistence_min_years=persistence_min,
+        persistence_min_years=persistence_min,active_product_min_usd=active_floor,
     )
     survival_panel=(selection_panel.loc[selection_panel['entered_at_y'].eq(1)].copy()
                     if not selection_panel.empty else selection_panel)
@@ -153,6 +158,7 @@ def main():
             select_features=list(FEATURES),
             outcome_features=[f for f in FEATURES if f not in exclusion],
             max_ml_rows=int(val.get('selection_max_rows',200_000)),
+            run_offset_sensitivity=bool(exclusion),
         )
         # The same model without the exclusion restriction, on the full frame, so the
         # report shows how much rho depends on it.
@@ -192,13 +198,16 @@ def main():
         snap['persistence_probability_3y']=pd.NA
 
     snap['durable_entry_score']=snap['entry_probability_3y'].astype('Float64')*snap['persistence_probability_3y'].astype('Float64')
+    # Private column. The score is not selection-corrected in this release: it uses the
+    # persistence model fitted on realised entrants alone (owner's decision, 2026-12-11).
+    snap['durable_entry_score_basis']='uncorrected_for_selection'
     snap['model_specification']=(
         'v0.1.5: market structure + absolute and entity-ranked Bangladesh product/destination '
         'experience; thresholds and growth are expressed in base-year prices using a chained '
         'Fisher unit-value index built from BACI; persistence predictors are pre-entry and the '
         'outcome is k-of-n years in the same window entry uses; validation is embargoed, '
-        'pair-blocked and ablated; selection between entry and persistence is estimated rather '
-        'than assumed away')
+        'pair-blocked and ablated; the durable-entry score is not corrected for selection '
+        'between entry and persistence')
     snap.to_parquet(ROOT/'data'/'private'/'product_market_latest.parquet',index=False,compression='zstd')
     if reports:
         save_reports(reports,model_dir/'validation_report.json')

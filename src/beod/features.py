@@ -8,6 +8,10 @@ import pandas as pd
 # from a de minimis starting point.
 DEFAULT_GROWTH_BASE_MIN_USD = 1_000_000.0
 
+# Below this value of Bangladesh exports a product is not treated as actively exported
+# when product scale is ranked. Mirrors thresholds.active_product_min_usd in the config.
+DEFAULT_ACTIVE_PRODUCT_MIN_USD = 100_000.0
+
 
 def pct_rank(s: pd.Series) -> pd.Series:
     """Percentile rank on the observations supplied."""
@@ -90,6 +94,7 @@ def add_experience_features(
     product_exports_col: str = "bd_product_exports_usd",
     product_destinations_col: str = "bd_product_destinations",
     destination_exports_col: str = "bd_destination_exports_usd",
+    active_product_min_usd: float = DEFAULT_ACTIVE_PRODUCT_MIN_USD,
 ) -> pd.DataFrame:
     """Add transparent Bangladesh product/destination experience measures.
 
@@ -99,6 +104,17 @@ def add_experience_features(
     rank unique entities first and merge those scores back.
 
     These are *trade familiarity* measures, not proof of production capability.
+
+    Products Bangladesh does not actively export carry no product-scale evidence. About
+    four in ten HS6 products have zero Bangladesh exports, so a percentile taken over all
+    products put any positive amount, however small, high in the ranking. From the first
+    production build (owner's decision, 2026-12-11):
+
+    - ``product_scale_pct`` is 0 for a product whose exports are below
+      ``active_product_min_usd`` (nominal USD, the same floor the screening layer uses for
+      observed capability); products at or above it are ranked among themselves.
+    - ``product_breadth_pct`` is 0 for a product with no destinations; products with at
+      least one are ranked among themselves.
     """
     out = df.copy()
 
@@ -122,12 +138,14 @@ def add_experience_features(
         .drop_duplicates(product_col)
         .copy()
     )
-    p["product_scale_pct"] = pct_rank(
-        np.log1p(pd.to_numeric(p[product_exports_col], errors="coerce").fillna(0))
-    )
-    p["product_breadth_pct"] = pct_rank(
-        pd.to_numeric(p[product_destinations_col], errors="coerce").fillna(0)
-    )
+    exports = pd.to_numeric(p[product_exports_col], errors="coerce").fillna(0)
+    active = exports >= float(active_product_min_usd)
+    p["product_scale_pct"] = 0.0
+    p.loc[active, "product_scale_pct"] = pct_rank(np.log1p(exports[active]))
+    destinations = pd.to_numeric(p[product_destinations_col], errors="coerce").fillna(0)
+    served = destinations > 0
+    p["product_breadth_pct"] = 0.0
+    p.loc[served, "product_breadth_pct"] = pct_rank(destinations[served])
     p["product_experience"] = (
         0.75 * p["product_scale_pct"] + 0.25 * p["product_breadth_pct"]
     ).clip(0, 1)

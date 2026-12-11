@@ -4,7 +4,7 @@ import warnings
 import pandas as pd
 import duckdb
 
-from .screening import sample_priority
+from .screening import sample_priority, UNRANKED_CLASSES
 
 PUBLIC_COLS = [
     "year","hs6","product_name","destination_code","destination_name","iso3",
@@ -82,35 +82,79 @@ def _write_stata_optional(df: pd.DataFrame, path: Path):
 
 
 def export_public(snapshot: pd.DataFrame, out_dir: Path, sample_rows: int = 5000):
+    """Write the full public snapshot. No sample is written here.
+
+    Up to the first production build this also wrote ``beoed_public_sample.csv``, the top
+    rows of the whole table by market attractiveness. That was a global ranked list in all
+    but name, and most of it was exploratory rows with no Bangladesh exports to the
+    destination. The single public sample is now the class-balanced one written by
+    :func:`export_public_v02`. ``sample_rows`` is kept so existing callers keep working.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     cols = [c for c in PUBLIC_COLS if c in snapshot.columns]
     pub = snapshot[cols].copy()
     pub.to_parquet(out_dir / "beoed_public_latest.parquet", index=False, compression="zstd")
     pub.to_csv(out_dir / "beoed_public_latest.csv.gz", index=False, compression="gzip")
-    sample = pub.sort_values(
-        ["market_attractiveness","trade_familiarity_index"], ascending=False
-    ).head(sample_rows)
-    sample.to_csv(out_dir / "beoed_public_sample.csv", index=False)
+    # A sample left behind by an earlier build would no longer describe this one.
+    (out_dir / "beoed_public_sample.csv").unlink(missing_ok=True)
     _write_stata_optional(pub, out_dir / "beoed_public_latest.dta")
 
 
+# Sort order inside a screening class. There is no ordering across classes: the classes
+# answer different questions and are not points on one scale.
+WITHIN_CLASS_ORDER = ["market_attractiveness", "complexity_upgrade_flag",
+                      "density_bd_percentile", "trade_familiarity_index"]
+
+
 def _write_class_sample(pub: pd.DataFrame, cls: str, path: Path, n: int = 1000):
+    if cls in UNRANKED_CLASSES:
+        raise ValueError(f"{cls} is kept out of ranked lists and has no class sample")
     sub = pub.loc[pub["screening_class"].eq(cls)].copy()
     if sub.empty:
+        # Do not leave a file from an earlier build standing in for an empty class.
+        path.unlink(missing_ok=True)
         return
     sub = sub.sort_values(
-        ["market_attractiveness","complexity_upgrade_flag","density_bd_percentile","trade_familiarity_index"],
-        ascending=[False,False,False,False],
-        na_position="last",
+        WITHIN_CLASS_ORDER, ascending=False, na_position="last", kind="mergesort",
     ).head(n)
     sub.to_csv(path, index=False)
+
+
+def balanced_class_sample(pub: pd.DataFrame, sample_rows: int = 5000) -> pd.DataFrame:
+    """The single public sample: rows ranked within screening class only.
+
+    Classes in ``UNRANKED_CLASSES`` are left out. Every other class contributes its top
+    rows by ``WITHIN_CLASS_ORDER``, an equal number per class; when a class has fewer rows
+    than its share, the spare places go to the other classes in the order
+    ``sample_priority`` gives them, each still in its own within-class order. The file is
+    grouped by class. A row's position says where it stands inside its class and nothing
+    about how it compares with a row of another class.
+    """
+    temp = pub.loc[~pub["screening_class"].isin(UNRANKED_CLASSES)].copy()
+    if temp.empty:
+        return temp
+    temp["_priority"] = sample_priority(temp)
+    order = ["_priority"] + WITHIN_CLASS_ORDER
+    ascending = [True] + [False] * len(WITHIN_CLASS_ORDER)
+    temp = temp.sort_values(order, ascending=ascending, na_position="last", kind="mergesort")
+    temp["_pos"] = temp.groupby("screening_class", sort=False).cumcount()
+    per_class = max(1, sample_rows // max(1, temp["screening_class"].nunique()))
+    take = temp["_pos"] < per_class
+    spare = sample_rows - int(take.sum())
+    if spare > 0:
+        extra = temp.loc[~take].head(spare).index
+        take.loc[extra] = True
+    sample = temp.loc[take].head(sample_rows)
+    return sample.drop(columns=["_priority", "_pos"]).reset_index(drop=True)
 
 
 def export_public_v02(snapshot_v02: pd.DataFrame, out_dir: Path, sample_rows: int = 5000):
     """Public transparent screening layer: no private model probabilities.
 
-    The sample is deliberately balanced across screening classes rather than presented
-    as a single opportunity ranking. Separate class-specific extracts are also written.
+    There is no global ranked list. The one public sample is balanced across screening
+    classes and ordered within class; class-specific extracts are written alongside.
+    Exploratory, excluded and latent endowment/recycling rows appear in the full table but
+    in no ranked list.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     cols = [c for c in PUBLIC_COLS + V02_PUBLIC_EXTRA if c in snapshot_v02.columns]
@@ -118,27 +162,9 @@ def export_public_v02(snapshot_v02: pd.DataFrame, out_dir: Path, sample_rows: in
     pub.to_parquet(out_dir / "beoed_public_screening_v02.parquet", index=False, compression="zstd")
     pub.to_csv(out_dir / "beoed_public_screening_v02.csv.gz", index=False, compression="gzip")
 
-    temp = pub.copy()
-    temp["_priority"] = sample_priority(temp)
-    # Avoid letting one large class consume the entire public sample.
-    per_class = max(1, sample_rows // max(1, temp["screening_class"].nunique()))
-    chunks = []
-    for _, g in temp.groupby("screening_class", sort=False):
-        g = g.sort_values(
-            ["_priority","market_attractiveness","complexity_upgrade_flag","density_bd_percentile","trade_familiarity_index"],
-            ascending=[True,False,False,False,False], na_position="last"
-        ).head(per_class)
-        chunks.append(g)
-    sample = pd.concat(chunks, ignore_index=True) if chunks else temp.head(0)
-    if len(sample) < sample_rows:
-        used = pd.MultiIndex.from_frame(sample[["hs6","destination_code"]])
-        all_keys = pd.MultiIndex.from_frame(temp[["hs6","destination_code"]])
-        remainder = temp.loc[~all_keys.isin(used)].sort_values(
-            ["_priority","market_attractiveness"], ascending=[True,False]
-        )
-        sample = pd.concat([sample, remainder.head(sample_rows-len(sample))], ignore_index=True)
-    sample = sample.drop(columns=["_priority"], errors="ignore").head(sample_rows)
-    sample.to_csv(out_dir / "beoed_public_screening_v02_sample.csv", index=False)
+    balanced_class_sample(pub, sample_rows).to_csv(
+        out_dir / "beoed_public_screening_v02_sample.csv", index=False)
+    (out_dir / "beoed_public_sample.csv").unlink(missing_ok=True)
 
     _write_class_sample(pub, "established_product_market_gap", out_dir / "beoed_established_product_market_gaps_sample.csv")
     _write_class_sample(pub, "emerging_product_market_gap", out_dir / "beoed_emerging_products_sample.csv")

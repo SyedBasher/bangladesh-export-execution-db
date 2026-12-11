@@ -92,7 +92,9 @@ variables:
   layer: manufactured
   public: true
   definition: Percentile-scaled measure of Bangladesh's global export scale and destination
-    breadth in the HS6 product.
+    breadth in the HS6 product (0.75 x product_scale_pct + 0.25 x product_breadth_pct).
+    Products exporting less than USD 100,000 get a scale percentile of 0 and products
+    with no destinations a breadth percentile of 0; the rest are ranked among themselves.
   source: BEOED calculation from BACI.
 - name: market_attractiveness
   table: product_market_latest
@@ -129,7 +131,7 @@ variables:
   type: double
   layer: model
   public: false
-  definition: Product of entry_probability_3y and persistence_probability_3y. This is a composite ranking score, not a fixed-horizon calibrated probability.
+  definition: Product of entry_probability_3y and persistence_probability_3y. This is a composite ranking score, not a fixed-horizon calibrated probability. Not corrected for selection between entry and persistence in this release (see durable_entry_score_basis).
   source: BEOED calculation.
 - name: diagnostic_flags
   table: execution_private
@@ -308,7 +310,7 @@ variables:
   type: boolean
   layer: manufactured
   public: true
-  definition: Flags current product exports of at least USD 1 million when Bangladesh imports at least USD 5 million and at least five times as much as it exports. This is a re-export/import-dependence diagnostic, not proof of re-exporting.
+  definition: Flags any product with positive Bangladesh exports when Bangladesh imports at least USD 5 million of it and at least five times as much as it exports. This is a re-export/import-dependence diagnostic, not proof of re-exporting.
   source: BEOED transparent rule from BACI trade flows.
 - name: feasibility_archetype
   table: product_market_screening_v02
