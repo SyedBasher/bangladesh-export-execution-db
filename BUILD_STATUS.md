@@ -553,3 +553,16 @@ text as outlines). The site uses the icon for the header mark and favicon
 (`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`) and the full
 badge on the social card and the research page, in both languages. A copy of the masters
 with PNG exports, `favicon.ico` and a README is in `C:\Mangrove\Logo\Roptani`.
+
+**Site address, Bangla wording and homepage logo (2026-12-11, owner's instructions; not
+pushed).** `README.md` and `CITATION.cff` (`url:`) now give https://roptani.mangroveintel.com/;
+`repository-code` still points to GitHub. Eighteen Bangla strings in `docs/_data/bn.yml`
+were reworded to read less technically, as chosen by the owner (among them: "স্ক্রিনিং" →
+"বাছাই", "পণ্য-বাজার জোড়া" → "পণ্য ও বাজারের সমন্বয়"; "value capture" is no longer
+rendered as "মূল্য সংযোজন", and "briefs prepared on request" no longer reads as products
+made to order). The full badge (`C:\Mangrove\Logo\Roptani\Roptani_Badge_256px.png`, copied
+to `docs/assets/logo/roptani-badge-256.png`) now appears in the homepage hero in both
+languages, at 160 px beside the heading on desktop and 104 px above it on phones
+(`scripts/build_site.py`, `docs/assets/site.css`). Site re-rendered with `--render-only`;
+194 tests pass; checked in a local browser at desktop and phone width, both languages, no
+console errors, no sideways scrolling.

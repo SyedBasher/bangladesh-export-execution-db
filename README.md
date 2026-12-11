@@ -119,4 +119,4 @@ whose reuse is subject to EPB's terms. The decision is recorded in
 `LICENSING_DECISIONS.md` (settled 2026-12-11). Citation
 metadata is in `CITATION.cff`.
 
-See `docs/methodology.md`, `docs/data_dictionary.md`, `CHANGELOG.md` and `release_manifest.json` before use. The rendered documentation is at <https://syedbasher.github.io/bangladesh-export-execution-db/>.
+See `docs/methodology.md`, `docs/data_dictionary.md`, `CHANGELOG.md` and `release_manifest.json` before use. The rendered documentation is at <https://roptani.mangroveintel.com/>.

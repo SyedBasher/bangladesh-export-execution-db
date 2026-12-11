@@ -395,12 +395,15 @@ def homepage(t: Text, f: dict) -> str:
 {header(t, root, "./", other, True)}
   <main id="top">
     <section class="hero shell">
-      <h1>{esc(t.get("hero.h1"))}</h1>
-      <p class="lede">{esc(t.get("hero.lede"))}</p>
-      <div class="hero-actions">
-        <a class="primary-button" href="#access">{esc(t.get("hero.cta_free"))}</a>
-        <a class="secondary-button" href="{mail}">{esc(t.get("hero.cta_contact"))}</a>
+      <div>
+        <h1>{esc(t.get("hero.h1"))}</h1>
+        <p class="lede">{esc(t.get("hero.lede"))}</p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#access">{esc(t.get("hero.cta_free"))}</a>
+          <a class="secondary-button" href="{mail}">{esc(t.get("hero.cta_contact"))}</a>
+        </div>
       </div>
+      <img class="hero-badge" src="{root}assets/logo/roptani-badge-256.png" width="160" height="160" alt="{esc(t.get("meta.logo_alt"))}" />
     </section>
 
     <section class="metrics shell" aria-label="{esc(t.get("scale.label"))}">
