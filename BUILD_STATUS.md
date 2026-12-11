@@ -406,3 +406,11 @@ to `main` until the owner says so.
 | 2026-12-11 | `release.yml` refuses any staged file not on an explicit free-tier list of names. | Same split enforced at publication. | Regex checked by hand against allowed and refused names. |
 | 2026-12-11 | README, release notes, CHANGELOG and the site name the subscriber offer (Mangrove Intelligence, info@mangroveintel.com): full screening tables, entry probabilities, the durable-entry ranking, product and sector briefs. No prices. The site's enquiry button and `CITATION.cff`'s contact are info@mangroveintel.com; the personal address is removed from both. | Owner's decision. | — |
 | 2026-12-11 | `proposals/subscription_tiers.md`: the tiers, what is delivered by hand now, what would need the Mangrove API gateway. Proposal only. | Owner's request. | — |
+
+**Draft rebuilt with the free tier (2026-12-11).** Build run 48728362643 on `bbe9b56`:
+success in 15.0 minutes, QA passed with the same one warning. Run 48725840501 (on `78472f8`,
+superseded by the split) was cancelled. The earlier draft, which still carried the full
+tables, was deleted and replaced: `release.yml` run 48730498852 created draft "BEOED v0.3.0",
+target `bbe9b56`, 10 assets (five per-class samples, `product_space_latest.parquet`,
+`eci_latest.parquet`, the open extract, `release_manifest.json`, `SHA256SUMS`); every
+checksum re-checked and every name on the free-tier list. Not published; no merge to `main`.
