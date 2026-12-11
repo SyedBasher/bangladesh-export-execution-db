@@ -13,7 +13,7 @@ nav:
   skip: "Skip to content"
   brand: "Roptani"
   home_label: "Roptani home"
-  by: "by Mangrove Intelligence"
+  by: "Mangrove Intelligence"
   how: "How it works"
   access: "Access"
   research: "Research"
@@ -98,8 +98,9 @@ access:
     items:
       - "Full screening tables: every product and market"
       - "Entry probabilities"
-      - "Durable-entry ranking (uncorrected for selection)"
+      - "Ranking of markets where entry is likely to last{note}"
       - "Product and sector briefs, prepared on request"
+    note_label: "See the validation notes"
   commissioned:
     title: "Commissioned"
     items:

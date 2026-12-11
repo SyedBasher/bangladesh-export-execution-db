@@ -523,3 +523,20 @@ untouched.
 Waiting on the owner: review of every Bangla string in `docs/_data/bn.yml`, the logo
 choice, approval to push, and later approval to merge. The custom domain takes effect at
 the merge, through `docs/CNAME`; no GitHub setting has been changed.
+
+**Second round (2026-12-11, owner's instructions).** Branch pushed at `ecb2a75`; not merged.
+The first three logo concepts were rejected and removed; three stand-alone concepts are in
+`docs/assets/logo_concepts/` for the owner's choice. Until then the header is a plain text
+wordmark, the favicon a plain letter R and the social card text only; the Mangrove logo is
+out of the header, which keeps a small text link "Mangrove Intelligence". Bangla text and
+headings use Noto Serif Bengali, the face of Mangrove Financial Literacy
+(finlit.mangroveintel.com), in place of Hind Siliguri. Three Bangla wordings changed as
+instructed. The subscriber list says "Ranking of markets where entry is likely to last" with
+a footnote marker to the validation notes on the research page, which keep "uncorrected for
+selection".
+
+**Logo chosen (2026-12-11, owner's decision).** The Roptani logo is a badge: three sails
+(coral, white, gold) on blue, the Bangla wordmark in white and ROPTANI beneath in gold
+(`docs/assets/logo/roptani-badge.svg`). The text-free tile is the header mark and favicon
+(`roptani-icon.svg`); a one-colour badge is alongside. The concept sheets were removed. The
+social card shows the badge.

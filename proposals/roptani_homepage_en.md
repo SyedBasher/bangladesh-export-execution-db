@@ -13,7 +13,7 @@ by hand into the page.
 
 ## Header
 
-Roptani · by Mangrove Intelligence (links to https://www.mangroveintel.com/)
+Roptani (plain text wordmark until a logo is chosen) · small text link "Mangrove Intelligence" to https://www.mangroveintel.com/
 Menu: How it works · Access · Research · EN | বাংলা
 
 ## 1. Promise
@@ -118,7 +118,7 @@ Button: [Download from GitHub]
 
 - Full screening tables: every product and market
 - Entry probabilities
-- Durable-entry ranking (uncorrected for selection)
+- Ranking of markets where entry is likely to last* (the marker links to the validation notes on the research page, which keep the "uncorrected for selection" wording)
 - Product and sector briefs, prepared on request
 
 **Commissioned**

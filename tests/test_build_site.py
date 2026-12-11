@@ -63,4 +63,10 @@ def test_pages_offer_no_persistence_probability_and_carry_one_accuracy_claim():
     lift = round(facts["validation"]["entry_pair_blocked"]["top_5pct_lift"])
     assert f"about {lift} times more likely" in en
     assert "info@mangroveintel.com" in en
+    # The ranking is named plainly and its marker leads to the notes that keep the caveat.
+    assert "Ranking of markets where entry is likely to last<sup><a" in en
+    assert "research.html#validation-notes" in en and "{note}" not in en
+    research = build_site.research_page(build_site.Text("en"), facts)
+    assert 'id="validation-notes"' in research and "uncorrected for selection" in research
+    assert "mangrove-mark" not in en
     assert "Roptani is built on BEOED, the Bangladesh Export Opportunity &amp; Execution Database." in en

@@ -1,6 +1,7 @@
 /* Roptani site styles.
    Palette and type follow the Mangrove Intelligence site: cool white page, mangrove
-   green, blue and gold; Fraunces for headings, Sora for text, Hind Siliguri for Bangla.
+   green, blue and gold; Fraunces for headings, Sora for text. Bangla text and headings
+   use Noto Serif Bengali, the face of Mangrove Financial Literacy.
    Every text/background pair is at or above WCAG AA (4.5:1) at the size it is used.
    Kept unminified so the next person to touch it can see what a rule does. */
 
@@ -30,7 +31,7 @@
   --radius: 14px;
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --bangla: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", "Vrinda", sans-serif;
+  --bangla: "Noto Serif Bengali", "Shonar Bangla", "Noto Sans Bengali", "Nirmala UI", "Vrinda", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -104,14 +105,13 @@ h3 { font-family: var(--sans); font-weight: 600; }
 .brand { display: flex; align-items: center; gap: 14px; margin-right: auto; min-width: 0; }
 .brand-home { display: flex; align-items: center; gap: 10px; }
 .brand-home img { display: block; }
-.brand-name { font-family: var(--serif); font-weight: 600; font-size: 24px; line-height: 1; color: var(--green); }
-:lang(bn) .brand-name { font-family: var(--bangla); font-weight: 700; font-size: 25px; }
+.brand-name { font-family: var(--sans); font-weight: 600; font-size: 23px; line-height: 1; color: var(--blue); letter-spacing: -0.01em; }
+:lang(bn) .brand-name { font-family: var(--bangla); font-weight: 600; font-size: 26px; }
 .brand-by {
   display: flex; align-items: center; gap: 7px;
   padding-left: 14px; border-left: 1px solid var(--line);
   font-size: 12px; color: var(--muted); white-space: nowrap;
 }
-.brand-by img { display: block; }
 .brand-by:hover { color: var(--blue); }
 
 .topbar nav { display: flex; gap: 26px; font-size: 14.5px; color: #3A4750; }
@@ -154,6 +154,7 @@ h3 { font-family: var(--sans); font-weight: 600; }
 .secondary-button:hover { background: var(--green); color: #fff; }
 .text-button { color: var(--blue); font-size: 14.5px; font-weight: 500; border-bottom: 1px solid rgba(30, 78, 140, 0.35); padding-bottom: 2px; }
 .text-button:hover { border-color: var(--blue); }
+.note-mark { color: var(--blue); font-weight: 600; padding: 0 3px; border-bottom: 1px solid rgba(30, 78, 140, 0.35); }
 
 .kicker {
   display: block; text-transform: uppercase; letter-spacing: 0.14em;
@@ -526,7 +527,6 @@ footer :focus-visible { outline-color: #fff; }
   .topbar-inner { min-height: 60px; gap: 10px; }
   .brand { gap: 0; }
   .brand-by { display: none; }
-  .brand-home img { width: 28px; height: 28px; }
   .brand-name { font-size: 21px; }
   :lang(bn) .brand-name { font-size: 22px; }
   .lang-switch { gap: 6px; font-size: 13.5px; }

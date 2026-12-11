@@ -216,7 +216,7 @@ def ci(block: dict, key: str, nd: int) -> str:
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com" />\n'
          '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n'
          '  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600'
-         '&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Sora:wght@400;500;600&amp;display=swap" rel="stylesheet" />')
+         '&amp;family=Noto+Serif+Bengali:wght@400;600;700&amp;family=Sora:wght@400;500;600&amp;display=swap" rel="stylesheet" />')
 
 
 def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -> str:
@@ -237,10 +237,10 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
     <div class="topbar-inner">
       <div class="brand">
         <a class="brand-home" href="{home}" aria-label="{esc(t.get("nav.home_label"))}">
-          <img src="{root}assets/roptani-mark.svg" width="34" height="34" alt="" />
+          <img src="{root}assets/roptani-mark.svg" width="32" height="32" alt="" />
           <span class="brand-name">{esc(t.get("nav.brand"))}</span>
         </a>
-        <a class="brand-by" href="{MANGROVE_URL}"><img src="{root}assets/mangrove-mark.svg" width="18" height="16" alt="" /><span>{esc(t.get("nav.by"))}</span></a>
+        <a class="brand-by" href="{MANGROVE_URL}">{esc(t.get("nav.by"))}</a>
       </div>
       <nav aria-label="{esc(t.get("nav.primary_label"))}">{nav}</nav>
       {lang}
@@ -382,7 +382,11 @@ def homepage(t: Text, f: dict) -> str:
         f'        <li><span class="step-n">{bn_digits(i) if t.lang == "bn" else i}</span><h3>{esc(s["title"])}</h3>'
         f'<p class="step-q">{esc(s["question"])}</p><p>{esc(s["text"])}</p></li>'
         for i, s in enumerate(t.get("how.steps"), 1))
-    li = lambda items: "".join(f"<li>{esc(x)}</li>" for x in items)
+    # {note} in a list item becomes a footnote marker linking to the validation notes.
+    marker = (f'<sup><a class="note-mark" href="research.html#validation-notes" '
+              f'aria-label="{esc(t.get("access.subscriber.note_label"))}" '
+              f'title="{esc(t.get("access.subscriber.note_label"))}">*</a></sup>')
+    li = lambda items: "".join(f"<li>{esc(x).replace('{note}', marker)}</li>" for x in items)
 
     return head(t, root, t.get("meta.home_title"), t.get("meta.home_description"), "index", OLD_ANCHORS) + f"""<body>
 {header(t, root, "./", other, True)}
@@ -502,8 +506,9 @@ def persistence_note(f: dict) -> str:
     else:
         finding = "Its test rests on one training cohort and under a thousand test rows."
     return ("The persistence model is weaker and rests on far fewer cases. " + finding +
-            " Persistence probabilities are therefore not offered in any tier, and the durable-entry ranking "
-            "is labelled uncorrected for selection.")
+            " Persistence probabilities are therefore not offered in any tier. * The ranking of markets where "
+            "entry is likely to last (the durable-entry ranking) is uncorrected for selection: it uses the "
+            "persistence model fitted on realised entrants alone.")
 
 
 def research_page(t: Text, f: dict) -> str:
@@ -577,7 +582,7 @@ def research_page(t: Text, f: dict) -> str:
         <p>The homepage statement comes from the first row: on product-market pairs held out of training, the top 5 percent of the entry model's ranking saw Bangladesh enter {pb["top_5pct_lift"]:.1f} times as often as average (95% interval {pb["top_5pct_lift_ci_low"]:.1f} to {pb["top_5pct_lift_ci_high"]:.1f}). These are historical tests. They describe ranking on past data and guarantee nothing about any one market.</p>
       </div>
 {validation_table(f)}
-      <p class="table-note">Intervals are bootstrap intervals that resample whole product-market pairs. The out-of-time tests rest on a single test year, so the intervals show sampling error within that year, not variation between years. {persistence_note(f)}</p>
+      <p class="table-note" id="validation-notes">Intervals are bootstrap intervals that resample whole product-market pairs. The out-of-time tests rest on a single test year, so the intervals show sampling error within that year, not variation between years. {persistence_note(f)}</p>
       <div class="method-actions">
         <a class="primary-button small" href="{d}methodology.html#8-validation">Validation design in the methodology</a>
         <a class="text-button" href="{RELEASES_URL}">Full validation report, in the open extract &#8599;</a>
