@@ -464,3 +464,17 @@ rows, price index 13, no `.pkl`. Not published; no merge.
 |---|---|---|---|
 | 2026-12-11 | `release_manifest.json` describes the release: each file carries a `tier` (`public_release`, `subscriber`, `open_extract`, `repository`, explained under `tiers`); the five previews are listed with size and SHA-256; the full tables, the 5,000-row sample (`screening_sample_5000`) and the DuckDB file are `subscriber`; the 1,000-row class samples are no longer listed. `stage_release.py` regenerates it after writing the previews, keeping the build time from the build's manifest, so staging twice gives the same file; it writes the staged copy and the repository copy. `SHA256SUMS` regenerated with it. | Owner's instruction. | `test_manifest_marks_tiers_lists_previews_and_drops_class_samples`, `test_staged_manifest_describes_the_staged_files_and_is_repeatable` |
 | 2026-12-11 | `LICENSING_DECISIONS.md`: "v0.3 seed" → "firm registry layer's seed"; "v0.2/v0.4 sources" → "complexity-layer and value-capture-layer sources". The licence decision is unchanged. | Owner's instruction. | — |
+
+**Draft rebuilt from `38dbdf5` (2026-12-11).** Tests 189 passed; extract check 29 of 29
+(`logs/phase5/extract_check_final.out`); restaging left the committed manifest unchanged.
+Build run 48745057390: success (08:27:56 to 08:46:16 UTC). Compared with the local build
+(`logs/phase5/ci_vs_local_final.out`): previews, complexity tables, panels and price index
+identical (no difference beyond 1e-9 relative; same rows in the same order); manifest keys
+and tiers identical; every figure quoted in the release notes identical. The validation
+reports differ only in floating-point noise: 153 numbers, the largest the Wald z for rho in
+the diagnostic model without the exclusion restriction (9.9497 against 9.9435, which the
+report already calls unreliable there; its interpretation sentence prints 9.95 against
+9.94); the next largest is 0.00026. The previous draft was deleted and replaced:
+`release.yml` run 48748497723, draft "BEOED v0.3.0", target `38dbdf5`, 10 assets,
+byte-identical to that build's artifact. The draft's manifest carries the GitHub build's
+time and hashes; the repository copy carries the local build's. Not published; no merge.
