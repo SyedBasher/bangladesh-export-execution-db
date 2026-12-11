@@ -540,3 +540,16 @@ selection".
 (`docs/assets/logo/roptani-badge.svg`). The text-free tile is the header mark and favicon
 (`roptani-icon.svg`); a one-colour badge is alongside. The concept sheets were removed. The
 social card shows the badge.
+
+**Merged and live (2026-12-11, owner's approval).** `main` fast-forwarded to `2b3647e` and
+pushed; Pages built; the custom domain `roptani.mangroveintel.com` was taken from
+`docs/CNAME`, the certificate issued and Enforce HTTPS switched on. Both homepages, both
+research pages and the documentation pages return 200 on the new domain, and the old
+`syedbasher.github.io` address redirects to it.
+
+**Logo masters (2026-12-11, owner's decision; not yet pushed).** The official logo is the
+full badge. `docs/assets/logo/roptani-badge.svg` already matched it (ROPTANI in gold, all
+text as outlines). The site uses the icon for the header mark and favicon
+(`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`) and the full
+badge on the social card and the research page, in both languages. A copy of the masters
+with PNG exports, `favicon.ico` and a README is in `C:\Mangrove\Logo\Roptani`.

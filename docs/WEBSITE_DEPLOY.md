@@ -21,7 +21,7 @@ GitHub Pages from the `main` branch.
 | `_data/en.yml`, `_data/bn.yml` | by hand: all the site's text. Every Bangla string is in `bn.yml` |
 | `*.md` | by hand: the documentation pages, in English, at their original addresses |
 | `assets/` | stylesheet, explorer script, logo, social card, firm-registry JSON |
-| `assets/logo/` | the Roptani logo: full badge, text-free icon (also `assets/roptani-mark.svg` and the favicon) and one-colour badge |
+| `assets/logo/` | the Roptani logo masters, text as outlines: full badge (use at 64 px and above), icon without text (below 64 px; also the header mark, `favicon.svg`, `favicon.ico`, `favicon-32.png` and `apple-touch-icon.png`) and one-colour badge |
 | `CNAME` | the custom domain |
 
 ## Rebuilding the pages

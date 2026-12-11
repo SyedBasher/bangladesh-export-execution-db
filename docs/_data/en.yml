@@ -7,6 +7,7 @@ meta:
   home_description: "Roptani shows which markets Bangladeshi products can grow into next, and how likely Bangladesh is to break in and stay. A Mangrove Intelligence product."
   research_title: "Research and method | Roptani"
   research_description: "How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation."
+  logo_alt: "Roptani logo"
   social_alt: "Roptani: where Bangladesh's exports can grow next"
 
 nav:

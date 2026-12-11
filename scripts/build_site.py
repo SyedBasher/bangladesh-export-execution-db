@@ -292,7 +292,10 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
   <link rel="alternate" hreflang="en" href="{en_url}" />
   <link rel="alternate" hreflang="bn" href="{bn_url}" />
   <link rel="alternate" hreflang="x-default" href="{en_url}" />
+  <link rel="icon" href="{root}assets/favicon.ico" sizes="48x48" />
   <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="{root}assets/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Roptani" />
   <meta property="og:locale" content="{'en_GB' if t.lang == 'en' else 'bn_BD'}" />
@@ -554,10 +557,13 @@ def research_page(t: Text, f: dict) -> str:
 {header(t, root, home, other, False)}
   <main id="top">
     <section class="research-hero shell">
-      <h1>{esc(t.get("research.h1"))}</h1>
-      <div class="research-summary">
+      <div>
+        <h1>{esc(t.get("research.h1"))}</h1>
+        <div class="research-summary">
 {summary}{note}
+        </div>
       </div>
+      <img class="research-badge" src="{root}assets/logo/roptani-badge.svg" width="128" height="128" alt="{esc(t.get("meta.logo_alt"))}" />
     </section>
 
     <div{en}>
