@@ -1,13 +1,16 @@
-title: Bangladesh Export Opportunity & Execution Database
+title: Roptani
 description: >-
-  A versioned research data product on Bangladesh product-market opportunity,
-  export entry and persistence, productive capability and observed firm evidence.
+  Roptani shows which markets Bangladeshi products can grow into next. It is built on
+  BEOED, the Bangladesh Export Opportunity & Execution Database.
 
 # No gem-based theme. The documentation pages use docs/_layouts/default.html so that they
 # share the palette and header of the landing page; a theme would style them differently
 # from index.html, and index.html is the page people arrive on.
 plugins: []
 
+# index.html, research.html and bn/ are written by scripts/build_site.py and carry no
+# front matter, so Jekyll copies them as they are. docs/_layouts/default.html is written
+# by the same script.
 # index.html is the landing page. Markdown pages are converted because they now carry
 # front matter — without it Jekyll copies a .md file through verbatim and the browser
 # shows raw markup, which is what "Read methodology" used to do.

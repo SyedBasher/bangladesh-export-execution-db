@@ -1,0 +1,66 @@
+"""The website generator: the example-card rule, digits, and what the pages may say."""
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("build_site", ROOT / "scripts/build_site.py")
+build_site = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build_site)
+
+
+def _preview():
+    return pd.DataFrame({
+        "market_growth_status": ["stable_base", "small_base", "stable_base", "stable_base"],
+        "bd_exports_to_destination_usd": [5.0, 5.0, 0.0, 9.0],
+        "market_cagr_5y": [0.30, 0.05, 0.05, 0.09],
+    })
+
+
+def test_example_row_is_the_stable_positive_row_closest_to_the_class_median():
+    # Row 1 has an unreliable base and row 2 no Bangladesh exports; of the rest, row 3
+    # (9%) is closer to a 5% class median than row 0 (30%), the most extreme row.
+    assert build_site.choose_example_row(_preview(), 0.05) == 3
+
+
+def test_example_row_ties_go_to_the_higher_ranked_row():
+    df = _preview()
+    df.loc[0, "market_cagr_5y"] = 0.25      # exactly as far above a zero median ...
+    df.loc[3, "market_cagr_5y"] = -0.25     # ... as this row is below it
+    assert build_site.choose_example_row(df, 0.0) == 0
+
+
+def test_bangla_digits_in_prose_and_western_digits_in_data():
+    bn = build_site.Text("bn")
+    assert "১২" in bn.prose("perf.body", lift=12)
+    assert "2024" in bn.data("example.growth", y0=2019, y1=2024)
+
+
+def test_strings_files_have_the_same_keys():
+    def keys(node, prefix=""):
+        if isinstance(node, dict):
+            return {k2 for k, v in node.items() for k2 in keys(v, f"{prefix}{k}.")}
+        return {prefix}
+    en = yaml.safe_load((ROOT / "docs/_data/en.yml").read_text(encoding="utf-8"))
+    bn = yaml.safe_load((ROOT / "docs/_data/bn.yml").read_text(encoding="utf-8"))
+    bn.pop("countries")
+    assert keys(en) == keys(bn)
+
+
+def test_pages_offer_no_persistence_probability_and_carry_one_accuracy_claim():
+    facts = json.loads((ROOT / "docs/_data/site_facts.json").read_text(encoding="utf-8"))
+    for lang in ("en", "bn"):
+        page = build_site.homepage(build_site.Text(lang), facts)
+        assert f'<html lang="{lang}">' in page
+        assert 'hreflang="bn"' in page and 'hreflang="en"' in page
+        # No model metric other than the one lift statement reaches the homepage.
+        assert not re.search(r"AUC|0\.9\d\d|persistence probabilit", page, re.I)
+    en = build_site.homepage(build_site.Text("en"), facts)
+    lift = round(facts["validation"]["entry_pair_blocked"]["top_5pct_lift"])
+    assert f"about {lift} times more likely" in en
+    assert "info@mangroveintel.com" in en
+    assert "Roptani is built on BEOED, the Bangladesh Export Opportunity &amp; Execution Database." in en

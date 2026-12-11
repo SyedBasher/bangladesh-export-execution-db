@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Research and method | Roptani</title>
+  <meta name="description" content="How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation." />
+  <meta name="theme-color" content="#F6F8FB" />
+  <link rel="canonical" href="https://roptani.mangroveintel.com/research.html" />
+  <link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/research.html" />
+  <link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/research.html" />
+  <link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/research.html" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Roptani" />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:title" content="Research and method | Roptani" />
+  <meta property="og:description" content="How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation." />
+  <meta property="og:url" content="https://roptani.mangroveintel.com/research.html" />
+  <meta property="og:image" content="https://roptani.mangroveintel.com/assets/social-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Roptani: where Bangladesh&#x27;s exports can grow next" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Research and method | Roptani" />
+  <meta name="twitter:description" content="How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation." />
+  <meta name="twitter:image" content="https://roptani.mangroveintel.com/assets/social-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Sora:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Bangladesh Export Opportunity & Execution Database (BEOED)",
+  "alternateName": [
+    "BEOED",
+    "Roptani"
+  ],
+  "description": "The research dataset behind Roptani. It links destination-product market structure, historical export entry and persistence, revealed capability and product-space adjacency, and observed firm-product registrations from the Export Promotion Bureau. Built from CEPII BACI 202601 (HS2012, 2012-2024).",
+  "url": "https://roptani.mangroveintel.com/research.html",
+  "sameAs": "https://github.com/SyedBasher/bangladesh-export-execution-db",
+  "version": "v0.3.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "temporalCoverage": "2012/2024",
+  "spatialCoverage": {
+    "@type": "Place",
+    "name": "Bangladesh"
+  },
+  "isAccessibleForFree": true,
+  "creator": {
+    "@type": "Person",
+    "name": "Syed Basher",
+    "url": "https://syedbasher.github.io"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Mangrove Intelligence",
+    "url": "https://www.mangroveintel.com/"
+  },
+  "isBasedOn": [
+    {
+      "@type": "Dataset",
+      "name": "CEPII BACI 202601 (HS2012)",
+      "url": "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+    },
+    {
+      "@type": "Dataset",
+      "name": "Bangladesh Export Promotion Bureau Exporter Database",
+      "url": "https://edb.epb.gov.bd/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#top">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <a class="brand-home" href="./" aria-label="Roptani home">
+          <img src="assets/roptani-mark.svg" width="34" height="34" alt="" />
+          <span class="brand-name">Roptani</span>
+        </a>
+        <a class="brand-by" href="https://www.mangroveintel.com/"><img src="assets/mangrove-mark.svg" width="18" height="16" alt="" /><span>by Mangrove Intelligence</span></a>
+      </div>
+      <nav aria-label="Primary"><a href="./#how">How it works</a><a href="./#access">Access</a><a href="research.html">Research</a></nav>
+      <div class="lang-switch" role="group" aria-label="Language"><a lang="en" hreflang="en" href="#top" aria-current="true">EN</a><span aria-hidden="true">|</span><a lang="bn" hreflang="bn" href="bn/research.html">বাংলা</a></div>
+      <details class="nav-toggle">
+        <summary aria-label="Open navigation menu">Menu</summary>
+        <div class="nav-panel"><a href="./">Home</a><a href="./#how">How it works</a><a href="./#access">Access</a><a href="research.html">Research</a><a href="https://www.mangroveintel.com/">Mangrove Intelligence</a></div>
+      </details>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="research-hero shell">
+      <h1>Research and method</h1>
+      <div class="research-summary">
+        <p>Roptani is built on BEOED, the Bangladesh Export Opportunity &amp; Execution Database. BEOED is a versioned research dataset built from CEPII BACI trade data for 2012 to 2024.</p>
+        <p>For each product and market it holds three kinds of evidence: the size and growth of the market, how Bangladesh has entered and stayed in markets before, and signs that Bangladesh can make the product. The models are tested on data they had not seen, and the results are published below.</p>
+        <p>Scores are screening aids. They are not causal evidence, guarantees or investment advice.</p>
+      </div>
+    </section>
+
+    <div>
+    <section id="method" class="section shell">
+      <div class="section-head">
+        <span class="kicker">Method</span>
+        <h2>Designed to be auditable.</h2>
+        <p>Manufactured variables are useful only if a user can reconstruct what went into them and distinguish prediction from causal evidence.</p>
+      </div>
+      <div class="method-grid">
+        <article><span>01</span><h3>Versioned inputs</h3><p>Core trade statistics are pinned to a single CEPII BACI vintage rather than mixing revisions across years.</p></article>
+        <article><span>02</span><h3>Embargoed validation</h3><p>Entry and persistence models are tested on later cohorts separated from training by the full outcome window, and again on held-out product-destination pairs.</p></article>
+        <article><span>03</span><h3>Evidence labels</h3><p>Observed, derived, model-estimated and unknown fields remain distinguishable throughout the database.</p></article>
+        <article><span>04</span><h3>Interpretation limits</h3><p>Scores are diagnostics, not causal estimates, guarantees, credit ratings or investment recommendations.</p></article>
+      </div>
+    </section>
+
+    <section id="validation" class="section shell">
+      <div class="section-head">
+        <span class="kicker">Validation</span>
+        <h2>What the tests show.</h2>
+        <p>The homepage statement comes from the first row: on product-market pairs held out of training, the top 5 percent of the entry model's ranking saw Bangladesh enter 12.2 times as often as average (95% interval 11.7 to 12.7). These are historical tests. They describe ranking on past data and guarantee nothing about any one market.</p>
+      </div>
+        <div class="table-wrap plain">
+          <table class="validation-table">
+            <caption class="sr-only">Holdout results for the entry and persistence models</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Test</th><th scope="col">Test rows</th><th scope="col">AUC [95% interval]</th><th scope="col">Top-5% lift [95% interval]</th></tr></thead>
+            <tbody>
+            <tr><td>Entry</td><td>Pair-blocked: product-market pairs held out</td><td class="num">205,116</td><td class="num">0.906 <span class="ci">[0.897, 0.915]</span></td><td class="num">12.21 <span class="ci">[11.66, 12.75]</span></td></tr>
+            <tr><td>Entry</td><td>Out-of-time: trained on 2017, 2018, tested on 2021</td><td class="num">164,996</td><td class="num">0.921 <span class="ci">[0.914, 0.927]</span></td><td class="num">13.21 <span class="ci">[12.80, 13.60]</span></td></tr>
+            <tr><td>Persistence</td><td>Pair-blocked: product-market pairs held out</td><td class="num">970</td><td class="num">0.690 <span class="ci">[0.656, 0.724]</span></td><td class="num">1.48 <span class="ci">[1.15, 1.78]</span></td></tr>
+            <tr><td>Persistence</td><td>Out-of-time: trained on 2018, tested on 2021</td><td class="num">979</td><td class="num">0.695 <span class="ci">[0.663, 0.728]</span></td><td class="num">1.32 <span class="ci">[0.99, 1.56]</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      <p class="table-note">Intervals are bootstrap intervals that resample whole product-market pairs. The out-of-time tests rest on a single test year, so the intervals show sampling error within that year, not variation between years. The persistence model is weaker and rests on far fewer cases. Its out-of-time lift interval (0.99 to 1.56) includes 1, so the test cannot show that its top-ranked entries last more often than average. Persistence probabilities are therefore not offered in any tier, and the durable-entry ranking is labelled uncorrected for selection.</p>
+      <div class="method-actions">
+        <a class="primary-button small" href="methodology.html#8-validation">Validation design in the methodology</a>
+        <a class="text-button" href="https://github.com/SyedBasher/bangladesh-export-execution-db/releases">Full validation report, in the open extract &#8599;</a>
+      </div>
+    </section>
+
+    <section id="layers" class="section shell">
+      <div class="section-head">
+        <span class="kicker">Architecture</span>
+        <h2>One database, four evidence layers.</h2>
+        <p>Every layer carries provenance and an explicit distinction between observed, derived, model-estimated and unknown information.</p>
+      </div>
+      <div class="layer-list">
+        <article><span class="version">Layer</span><div><h3>Trade core</h3><p>Year &times; HS6 &times; destination; BACI 2012&ndash;2024; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status live">released</span></article>
+        <article><span class="version">Layer</span><div><h3>Complexity</h3><p>RCA, PCI/ECI and product-space density from BACI. The tariff engine is a separate pilot that has not passed its reconciliation gate and is not released.</p></div><span class="status live">released</span></article>
+        <article><span class="version">Layer</span><div><h3>Firm registry</h3><p>Observed EPB firm-product registrations, factory locations and evidence grades. A seed of 28 firms and 104 observed firm-product links.</p></div><span class="status live">seed live</span></article>
+        <article><span class="version">Layer</span><div><h3>Value capture</h3><p>Documented sector priors for imported inputs, domestic value added, labour, energy and financing intensity. Not built: no documented priors yet.</p></div><span class="status">planned</span></article>
+      </div>
+    </section>
+
+    <section id="open-data" class="section shell">
+      <div class="section-head">
+        <span class="kicker">Open data</span>
+        <h2>The open extract, citation and documentation.</h2>
+        <p>The free tier is attached to the GitHub Release under CC BY 4.0: a 25-row preview of each screening class, the complexity tables and the open analytical extract, which holds the model panels, the validation and QA reports, the price index and the code.</p>
+      </div>
+      <div class="doc-cols">
+        <article>
+          <h3>Download</h3>
+          <ul>
+            <li><a href="https://github.com/SyedBasher/bangladesh-export-execution-db/releases">Free tier and open extract (GitHub Releases) &#8599;</a></li>
+            <li><a href="https://github.com/SyedBasher/bangladesh-export-execution-db">Code repository &#8599;</a></li>
+            <li><a href="user_guide.html">User guide</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="methodology.html">Methodology</a></li>
+            <li><a href="data_dictionary.html">Data dictionary</a></li>
+            <li><a href="sources_licensing.html">Sources and licensing</a></li>
+            <li><a href="interpretation.html">How to read the numbers</a></li>
+            <li><a href="reproducibility.html">Reproducibility</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Cite</h3>
+          <p class="citation">Basher, Syed Abul (2026). <em>BEOED: Bangladesh Export Opportunity and Execution Database</em>, v0.3.0 [dataset]. Mangrove Intelligence. <a href="https://github.com/SyedBasher/bangladesh-export-execution-db">https://github.com/SyedBasher/bangladesh-export-execution-db</a></p>
+          <p class="table-note">Roptani is the product name. BEOED remains the name of the research dataset for citation. Please also cite CEPII BACI.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="explorer" class="section explorer-section">
+      <div class="shell">
+        <div class="section-head split">
+          <div>
+            <span class="kicker">Firm registry explorer</span>
+            <h2>Observed firm&ndash;product evidence.</h2>
+          </div>
+          <p>This seed is intentionally narrow. An EPB registration is evidence of a public product link&mdash;not proof of current capacity, scale, certification or destination served.</p>
+        </div>
+
+        <div class="explorer-card">
+          <div class="filters">
+            <label for="search">Search<input id="search" type="search" placeholder="Company or HS code&hellip;" /></label>
+            <label for="district">District<select id="district"><option value="">All districts</option></select></label>
+            <label for="sector">Sector<select id="sector"><option value="">All sectors</option></select></label>
+            <button id="reset" class="filter-reset" type="button">Reset</button>
+          </div>
+          <div class="explorer-meta">
+            <span id="resultCount" role="status">Loading&hellip;</span>
+            <span class="evidence-key"><i aria-hidden="true"></i> Evidence A = directly observed public registry link</span>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Firm registry table">
+            <table>
+              <caption class="sr-only">Bangladeshi exporters and their observed HS4 product registrations</caption>
+              <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">District</th><th scope="col">Observed HS4</th><th scope="col">Evidence</th></tr></thead>
+              <tbody id="firmTable"><tr><td colspan="5">Loading public seed&hellip;</td></tr></tbody>
+            </table>
+          </div>
+          <div class="explorer-foot">
+            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database &middot; retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED's CC BY 4.0 grant: reuse is subject to EPB's terms.</span>
+            <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_registry_seed.csv">CSV firms &#8599;</a>
+            <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_product_links_seed.csv">CSV links &#8599;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand"><strong>Roptani</strong> · <a href="https://www.mangroveintel.com/">A Mangrove Intelligence product</a></p>
+        <p>Roptani is built on BEOED, the Bangladesh Export Opportunity &amp; Execution Database.</p>
+      </div>
+      <div>
+        <p class="build-stamp">v0.3.0 · BACI 202601</p>
+        <p>Independent analysis, not an official government database.</p>
+      </div>
+      <div class="footer-links">
+        <a href="research.html">Research</a>
+        <a href="methodology.html">Methodology</a>
+        <a href="https://github.com/SyedBasher/bangladesh-export-execution-db">GitHub</a>
+        <a href="mailto:info@mangroveintel.com">info@mangroveintel.com</a>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

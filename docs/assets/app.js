@@ -1,4 +1,4 @@
-/* BEOED public explorer.
+/* Roptani (BEOED) firm registry explorer.
    Reads the two JSON extracts regenerated alongside the public CSVs. Nothing here
    invents a value: a field that is absent in the data is rendered as an em dash rather
    than defaulted, because this table is presented as observed registry evidence. */
@@ -7,6 +7,10 @@ const state = { firms: [], links: [], search: '', district: '', sector: '' };
 const $ = (s) => document.querySelector(s);
 
 const EM_DASH = '—';
+
+/* The data files sit beside this script. Resolving them against the script's own address
+   lets the same file serve research.html and bn/research.html. */
+const ASSETS = new URL('.', document.currentScript.src);
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>'"]/g, (c) => ({
@@ -17,8 +21,8 @@ function escapeHtml(s) {
 async function loadData() {
   try {
     const [firms, links] = await Promise.all([
-      fetch('assets/firm_registry.json').then((r) => r.json()),
-      fetch('assets/firm_product_links.json').then((r) => r.json())
+      fetch(new URL('firm_registry.json', ASSETS)).then((r) => r.json()),
+      fetch(new URL('firm_product_links.json', ASSETS)).then((r) => r.json())
     ]);
     state.firms = firms;
     state.links = links;

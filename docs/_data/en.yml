@@ -1,0 +1,124 @@
+# Roptani site: English strings.
+# scripts/build_site.py reads this file and docs/_data/bn.yml and writes the pages.
+# Words in {braces} are filled in from the build outputs; do not type figures here.
+
+meta:
+  home_title: "Roptani | Where Bangladesh's exports can grow next"
+  home_description: "Roptani shows which markets Bangladeshi products can grow into next, and how likely Bangladesh is to break in and stay. A Mangrove Intelligence product."
+  research_title: "Research and method | Roptani"
+  research_description: "How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation."
+  social_alt: "Roptani: where Bangladesh's exports can grow next"
+
+nav:
+  skip: "Skip to content"
+  brand: "Roptani"
+  home_label: "Roptani home"
+  by: "by Mangrove Intelligence"
+  how: "How it works"
+  access: "Access"
+  research: "Research"
+  home: "Home"
+  menu: "Menu"
+  menu_label: "Open navigation menu"
+  primary_label: "Primary"
+  lang_label: "Language"
+
+hero:
+  h1: "Where can Bangladesh's exports grow next?"
+  lede: "Roptani shows which markets Bangladeshi products can grow into, and how likely Bangladesh is to break in and stay."
+  cta_free: "See what is free"
+  cta_contact: "Contact us"
+
+scale:
+  label: "What Roptani covers"
+  products: "products"
+  markets: "markets"
+  pairs: "product-market pairs"
+  years: "trade data"
+
+perf:
+  h2: "How good is the prediction?"
+  body: "We tested the model on product-market pairs it had not seen. The top 5 percent of markets it flagged were about {lift} times more likely than average to see Bangladesh enter."
+  caveat: "This is a test on past data. It is a prediction, not a guarantee."
+  link: "See the validation details"
+  figure_caption: "more likely than average"
+  bar_average: "Average market"
+  bar_top: "Top 5 percent flagged"
+
+example:
+  kicker: "An example from the free preview"
+  imports: "{country}'s imports of this product, {year}"
+  growth: "Growth, {y0} to {y1}"
+  growth_value: "{pct}% a year"
+  growth_note: "current US dollars, not adjusted for prices"
+  share: "Bangladesh's share of that market"
+  share_value: "{share}% ({usd})"
+  capability: "Bangladesh's capability"
+  capability_values:
+    established_rca: "Established: exports {usd} of this product to {n} markets"
+  class: "Screening class"
+  classes:
+    established_product_market_gap: "Established product, market gap"
+  summaries:
+    established_product_market_gap: "Bangladesh already makes and sells this product at scale. {country} buys a lot of it, and very little comes from Bangladesh."
+  disclaimer: "A screening result, not a recommendation. It does not cover tariffs, standards or buyers."
+  hs_note: ""
+  billion: "USD {x} billion"
+  million: "USD {x} million"
+
+how:
+  h2: "Three questions, in order"
+  steps:
+    - title: "Opportunity"
+      question: "Where is the demand?"
+      text: "Market size, growth and who supplies it now."
+    - title: "Entry"
+      question: "Can Bangladesh get in?"
+      text: "The likelihood, based on how Bangladesh has entered markets before."
+    - title: "Survival"
+      question: "Does the trade last?"
+      text: "Whether new exports are still going three years on."
+  planned_label: "Planned, not yet available"
+  planned_title: "Execution"
+  planned_text: "Which firms can deliver, and what holds them back."
+
+access:
+  h2: "Access"
+  free:
+    title: "Free"
+    items:
+      - "25-row previews of each screening class"
+      - "Complexity tables"
+      - "Open extract: model data, validation reports and code"
+      - "Methodology"
+    button: "Download from GitHub"
+    methodology_link: "Read the methodology"
+  subscriber:
+    title: "Subscriber"
+    items:
+      - "Full screening tables: every product and market"
+      - "Entry probabilities"
+      - "Durable-entry ranking (uncorrected for selection)"
+      - "Product and sector briefs, prepared on request"
+  commissioned:
+    title: "Commissioned"
+    items:
+      - "Custom analysis for a sector, a market or an institution"
+    planned: "Planned, not yet available: certification, financing, constraint analysis and value capture"
+  contact_text: "One contact for all three."
+  contact_button: "Email info@mangroveintel.com"
+
+footer:
+  product: "A Mangrove Intelligence product"
+  beoed_line: "Roptani is built on BEOED, the Bangladesh Export Opportunity & Execution Database."
+  independent: "Independent analysis, not an official government database."
+  methodology: "Methodology"
+  mangrove: "Mangrove Intelligence"
+
+research:
+  h1: "Research and method"
+  summary:
+    - "Roptani is built on BEOED, the Bangladesh Export Opportunity & Execution Database. BEOED is a versioned research dataset built from CEPII BACI trade data for {y0} to {y1}."
+    - "For each product and market it holds three kinds of evidence: the size and growth of the market, how Bangladesh has entered and stayed in markets before, and signs that Bangladesh can make the product. The models are tested on data they had not seen, and the results are published below."
+    - "Scores are screening aids. They are not causal evidence, guarantees or investment advice."
+  english_note: ""

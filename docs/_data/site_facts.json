@@ -1,0 +1,99 @@
+{
+  "note": "Written by scripts/build_site.py from the build outputs. Do not edit by hand.",
+  "version": "v0.3.0",
+  "baci_release": "202601",
+  "hs_revision": "HS2012",
+  "year_first": 2012,
+  "year_last": 2024,
+  "release_year": 2026,
+  "scale": {
+    "source": "models/qa_report.json, public_summary",
+    "products": 4914,
+    "markets": 222,
+    "pairs": 171260
+  },
+  "validation": {
+    "source": "models/validation_report.json",
+    "entry_out_of_time": {
+      "auc": 0.9209420557542796,
+      "auc_ci_low": 0.9143029030775301,
+      "auc_ci_high": 0.9270327141440949,
+      "top_5pct_lift": 13.205334217689895,
+      "top_5pct_lift_ci_low": 12.801693533349034,
+      "top_5pct_lift_ci_high": 13.59933469020291,
+      "train_years": "2017,2018",
+      "test_years": "2021",
+      "n_test": 164996
+    },
+    "entry_pair_blocked": {
+      "auc": 0.9062869870865482,
+      "auc_ci_low": 0.8969172360055386,
+      "auc_ci_high": 0.9150345068265697,
+      "top_5pct_lift": 12.212216060070974,
+      "top_5pct_lift_ci_low": 11.659551755310055,
+      "top_5pct_lift_ci_high": 12.747732046159829,
+      "train_years": "2017,2018,2019,2020,2021",
+      "test_years": "2017,2018,2019,2020,2021",
+      "n_test": 205116
+    },
+    "persistence_out_of_time": {
+      "auc": 0.6952500208698555,
+      "auc_ci_low": 0.66278787911146,
+      "auc_ci_high": 0.7283224527542035,
+      "top_5pct_lift": 1.320964749536178,
+      "top_5pct_lift_ci_low": 0.9947829558358742,
+      "top_5pct_lift_ci_high": 1.5647258300910725,
+      "train_years": "2018",
+      "test_years": "2021",
+      "n_test": 979
+    },
+    "persistence_pair_blocked": {
+      "auc": 0.6900991044154402,
+      "auc_ci_low": 0.6560501737330784,
+      "auc_ci_high": 0.7235213925729798,
+      "top_5pct_lift": 1.4751766091051808,
+      "top_5pct_lift_ci_low": 1.147159710115202,
+      "top_5pct_lift_ci_high": 1.780365651066636,
+      "train_years": "2018,2019,2020,2021",
+      "test_years": "2018,2019,2020,2021",
+      "n_test": 970
+    }
+  },
+  "example": {
+    "source": "release/staged/beoed_established_product_market_gaps_preview.csv",
+    "rule": "stable market base, positive Bangladesh exports, five-year growth closest to the class median",
+    "class_median_growth": 0.04577270819967816,
+    "class_growth_q25": -0.020529393537436325,
+    "class_growth_q75": 0.12796524035204726,
+    "class_rows_stable_base": 6506,
+    "preview_growth_min": 0.0853066787527812,
+    "preview_growth_max": 0.3319511296970319,
+    "preview_rank": 10,
+    "growth_basis": "nominal: current US dollars, base year to latest year, not deflated",
+    "year": 2024,
+    "base_year": 2019,
+    "hs6": "640399",
+    "product_name": "Footwear: n.e.c. in heading no. 6403, (not covering the ankle), outer soles of rubber, plastics or composition leather, uppers of leather",
+    "destination_name": "Spain",
+    "iso3": "ESP",
+    "destination_market_usd": 1189386127.0,
+    "market_cagr_5y": 0.0853066787527812,
+    "market_growth_status": "stable_base",
+    "bd_market_share": 0.007932724105163536,
+    "bd_exports_to_destination_usd": 9435072.0,
+    "bd_product_exports_usd": 297886616.0,
+    "bd_product_destinations": 99,
+    "capability_status": "established_rca",
+    "screening_class": "established_product_market_gap"
+  },
+  "firm_registry": {
+    "source": "docs/assets/firm_registry.json, firm_product_links.json",
+    "firms": 28,
+    "links": 104
+  },
+  "citation": {
+    "source": "CITATION.cff",
+    "author": "Basher, Syed Abul",
+    "title": "BEOED: Bangladesh Export Opportunity and Execution Database"
+  }
+}

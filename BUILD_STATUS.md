@@ -504,3 +504,22 @@ time and hashes; the repository copy carries the local build's. Not published; n
   link on them (pages, stylesheet, script, icons, social card, the two firm-registry JSON
   files loaded by the explorer) returns 200; the five outbound links (repository,
   releases, `BUILD_STATUS.md` on GitHub, the two firm-registry CSVs) return 200.
+
+## Roptani website (2026-12-11, branch `site-roptani`, not pushed)
+
+Owner's brief: `ROPTANI_site_brief.md` (kept outside the repository). The product is now
+called Roptani; BEOED stays the name of the dataset, the repository, the package and the
+release files. No data, model or release file was changed, and the v0.3.0 release is
+untouched.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `scripts/build_site.py` writes the homepage and research page in English and Bangla (`docs/index.html`, `docs/bn/index.html`, `docs/research.html`, `docs/bn/research.html`), the documentation layout and `docs/_data/site_facts.json`. All text is in `docs/_data/en.yml` and `docs/_data/bn.yml`. | Owner's brief: plain-language homepage for exporters, research material on its own page, separate pages per language, figures read from build outputs. | `tests/test_build_site.py` (5 tests) |
+| 2026-12-11 | Homepage figures: 4,914 products, 222 markets, 171,260 pairs (`models/qa_report.json`); top-5% lift 12.21 [11.66, 12.75] from the pair-blocked entry holdout (`models/validation_report.json`), stated as "about 12 times". No other accuracy claim on the homepage; persistence probabilities are in no offer. | Owner's brief. | `test_pages_offer_no_persistence_probability_and_carry_one_accuracy_claim` |
+| 2026-12-11 | Example card: chosen by rule from the free preview of the established-gap class: stable market base, positive Bangladesh exports, five-year growth closest to the class median (4.6% a year over 6,506 stable-base rows of the class; middle half -2.1% to 12.8%). The rule picks HS 640399 to Spain, 8.5% a year, the lowest growth in the preview (preview range 8.5% to 33.2%). Growth is labelled nominal: `market_cagr_5y` compares current-dollar imports in 2019 and 2024 and is not deflated. | Owner's instruction: a typical row, not the most extreme, and the growth basis stated. | `test_example_row_is_the_stable_positive_row_closest_to_the_class_median` |
+| 2026-12-11 | `docs/assets/app.js` finds its JSON beside the script, so the explorer works from `bn/` as well. `docs/assets/site.css` rewritten to the Mangrove palette and type. Social card, favicon and page titles renamed. `docs/CNAME` added (`roptani.mangroveintel.com`). `scripts/preview_site.py` renders the site locally without Jekyll. | Owner's brief. | Screenshots at desktop and phone width, both languages; no console errors; no sideways scrolling. |
+| 2026-12-11 | Three logo concepts in `docs/assets/logo_concepts/`. Concept C is a placeholder in the header, favicon and social card until the owner chooses. | Owner's instruction. | — |
+
+Waiting on the owner: review of every Bangla string in `docs/_data/bn.yml`, the logo
+choice, approval to push, and later approval to merge. The custom domain takes effect at
+the merge, through `docs/CNAME`; no GitHub setting has been changed.
