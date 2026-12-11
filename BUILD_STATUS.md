@@ -586,3 +586,11 @@ under the heading, with a gold "free preview" tag, a stronger frame and two link
 strings `example.download` and `example.all_free` in both `en.yml` and `bn.yml`. Spacing
 between blocks reduced (sections 76 → 48 px, hero 84/52 → 44/30 px, phones 52 → 36 px).
 No PDF of the free results exists; one would be a new feature and is not built.
+
+**Header colour, block dividers, spacing (2026-12-11, owner's instructions; not pushed).**
+The header is filled with the Mangrove main-site gradient (dark green to deep blue) with a
+gold line beneath; links and the language switch are light, the mobile menu panel stays
+white. Consecutive blocks are separated by a thin line with a short gold mark (the "how it
+works" and explorer bands keep their own top and bottom lines). Spacing loosened from the
+previous round: sections 48 → 60 px, hero 44/30 → 56/40 px, phones 36 → 44 px. Checked
+locally at desktop and phone width in both languages, including the phone menu.
