@@ -2,14 +2,14 @@
 
 ## Current status (2026-12-11, release v0.3.0) — read this first
 
-- **Release v0.3.0** is a draft GitHub Release, not published, built from branch
-  `apply-v0.2.3` (pushed). It carries the free tier only: 25-row previews of each screening
-  class, the complexity tables, the open analytical extract, the manifest and `SHA256SUMS`.
-  The full tables are subscriber files (`proposals/subscription_tiers.md`). The owner
-  publishes the draft; `main` is merged only after that, then `full_build.yml` is run once
-  by hand on `main`.
+- **Release v0.3.0 is published** (2026-12-11, 09:15 UTC): tag `v0.3.0` on `38dbdf5`, 10
+  assets, the free tier only: 25-row previews of each screening class, the complexity
+  tables, the open analytical extract, the manifest and `SHA256SUMS`. The full tables are
+  subscriber files (`proposals/subscription_tiers.md`). `main` is merged and the live site
+  shows v0.3.0. See "Publication, merge and checks" at the end of this file.
 - **Build:** the full build on BACI 202601 passes QA with one warning (persistence
-  calibration intercept 0.63). It runs on GitHub's standard runner in about 15-18 minutes.
+  calibration intercept 0.63). It runs on GitHub's standard runner in about 15-19 minutes,
+  including on `main`.
 - **Licence:** CC BY 4.0 for the free tier and the extract, EPB seed excluded; settled by
   the owner on 2026-12-11. Subscriber terms are a draft (`proposals/subscriber_terms.md`).
 - **Tariff layer:** pilot, `pilot_unreconciled`; not released
@@ -478,3 +478,29 @@ report already calls unreliable there; its interpretation sentence prints 9.95 a
 `release.yml` run 48748497723, draft "BEOED v0.3.0", target `38dbdf5`, 10 assets,
 byte-identical to that build's artifact. The draft's manifest carries the GitHub build's
 time and hashes; the repository copy carries the local build's. Not published; no merge.
+
+## Publication, merge and checks (2026-12-11, owner's instructions)
+
+- **Publication.** The draft was found still unpublished on the owner's first request
+  (draft, no tag, public page 404), so nothing was merged then. On the owner's instruction
+  the draft was published at 09:15:11 UTC: tag `v0.3.0` → commit `38dbdf5`, 10 assets. The
+  release page loads signed out; all 10 assets downloaded signed out and every checksum in
+  `SHA256SUMS` matched.
+- **Merge.** `99fac7f` pushed to `apply-v0.2.3`; `main` fast-forwarded from `aa91f62` to
+  `99fac7f` (no conflicts) and pushed. The push triggered `pages-build-deployment`
+  (success, 09:17:18 UTC) and `Test BEOED` (success).
+- **Build on `main`, by hand** (`full_build.yml`, run 48752571269): success, 09:16:46 to
+  09:35:23 UTC (18.6 minutes); every step succeeded; 189 tests passed; BACI from cache;
+  QA passed with the same one warning (persistence calibration intercept 0.63); headline
+  figures as released (entry AUC 0.921, pair-blocked 0.906; persistence AUC 0.695; rho
+  -0.513 [-0.628, -0.376]). The standard runner copes. Its artifact holds the free tier only.
+- **Live site check** (`https://syedbasher.github.io/bangladesh-export-execution-db/`):
+  home page, methodology and data dictionary load with the v0.3.0 stamp; methodology is
+  titled "BEOED methodology — v0.3.0"; the data dictionary shows the preview and
+  subscriber-file rows; the Full access section is present (four subscriber items, briefs
+  "prepared on request", info@mangroveintel.com) and the enquiry button uses
+  info@mangroveintel.com; no personal address and no link to the old guide PDF. All 14
+  documentation pages, the archive page and the archived PDF return 200; every internal
+  link on them (pages, stylesheet, script, icons, social card, the two firm-registry JSON
+  files loaded by the explorer) returns 200; the five outbound links (repository,
+  releases, `BUILD_STATUS.md` on GitHub, the two firm-registry CSVs) return 200.
