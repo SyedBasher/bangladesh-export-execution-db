@@ -369,3 +369,23 @@ as defaults in `src/beod/build_core.py` (`version="202601"`) and `scripts/build_
 (`derived_from_BACI_202601`), and stated in `config/variables.yml`, `write_manifest.py`,
 `README.md`, `CITATION.cff` and the site. All of these
 must be updated together when CEPII issues the next BACI release.
+
+**Branch pushed and draft release built (2026-12-11, owner's yes).** `apply-v0.2.3` pushed at
+`8aa65bd`. Extract check rerun with the placeholder note `code/data/private/README.md`
+allowed (text, under 1 KB; nothing else under `code/data/private`, `code/data/raw` or
+`code/models` is): all 22 checks pass (`logs/phase5/extract_check.out`).
+
+`full_build.yml` on the branch, run 48710358494: success in 17.6 minutes (04:03:23 to
+04:21:01 UTC). Tests 185 passed (1.3 min); BACI 202601 downloaded, no cache yet (2.6 min),
+now cached; trade core 12.6 min; complexity 0.3 min; firm registry, value capture (skipped),
+QA and manifest under 0.1 min each; staging 0.1 min; upload 0.2 min. QA passed with the same
+one warning (persistence calibration intercept 0.63). No memory error; GitHub does not report
+memory use on its standard runners. Only log warning: actions forced from Node.js 20 to 24.
+Its artifact matches the local build: panels, complexity tables and the sample's rows are
+identical; the public files differ in one `market_cagr_5y` value by 1.8e-15; the validation
+reports differ only in calibration intercepts at the 15th decimal (`logs/phase5/ci_vs_local.out`).
+
+`release.yml`, run 48715529542 (tag v0.3.0, build run 48710358494): success. Draft release
+"BEOED v0.3.0", target `8aa65bd`, 18 assets, notes from `release_notes/v0.3.0.md` with the
+licence marked pending legal confirmation. Not published. The tag is created only when the
+draft is published. Merge to `main` and the hand-run on `main` remain to be done after it is.
