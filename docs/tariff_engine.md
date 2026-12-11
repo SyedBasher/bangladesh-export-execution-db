@@ -55,7 +55,7 @@ a missing preferential observation never becomes the MFN rate.
 
 ```bash
 python scripts/build_tariffs_pilot.py          # offline, from the parser fixture
-python scripts/build_tariffs_pilot.py --live   # query WITS
+python scripts/build_tariffs_pilot.py --live   # build from the fetch cache (run fetch_tariffs.py first)
 ```
 
 Offline is the default. The fixture contains one observation retrieved from the live WITS

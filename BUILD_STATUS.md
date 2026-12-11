@@ -40,7 +40,7 @@ Then:
    Never present unreconciled rates as observed; never fall back from a missing
    preferential rate to MFN.
 
-**Tariff engine: known defects found in the Phase 1 review (not yet fixed).**
+**Tariff engine: known defects found in the Phase 1 review (fixed 2026-12-11; see "Phase 4" at the end of this file).**
 - Compound duties pass as ad valorem (`src/beod/tariffs/duty.py`): `12.8 % + 176.8 EUR DTN`
   parses as 12.8, breaking the "specific duties are refused" rule.
 - With no eligibility file, a preferential rate keeps its value with status
@@ -269,3 +269,36 @@ Public samples: `beoed_public_screening_v02_sample.csv` has 5,000 rows in seven 
 (established gap 1,708; emerging gap, adjacent downstream, adjacent process and existing
 strength 714 each; recent export signal 418; RCA signal 18). 34,593 of 171,260 rows are
 eligible for ranked lists. `beoed_public_sample.csv` no longer exists.
+
+## Phase 4 — tariff engine fixes and the WITS fetch (2026-12-11)
+
+Every new test is in `tests/test_tariff_defects.py`. Before the fixes 19 of its 22 tests
+failed (`logs/phase4/defect_tests_before_fix.out`; the three that passed are guard cases the
+old parser already handled). The observation-attribute test was added after the fetch and
+failed before its fix. After all fixes the file has 23 tests, all passing
+(`logs/phase4/defect_tests_after_fix.out`); full suite 175 passed.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `duty.py`: a duty is pure ad valorem only if it is a single percentage and nothing else. Monetary amounts are recognised whatever the unit notation (`176.8 EUR DTN`, `EUR 2.5 / kg`); TARIC agricultural components (`EA`, `ADSZ`, `ADFM` and variants) make a duty compound. | `12.8 % + 176.8 EUR DTN` parsed as 12.8 because `DTN` was not in the unit list. | `test_taric_compound_duties_are_refused`, `test_taric_specific_duties_are_specific`, `test_a_percentage_with_unexplained_text_is_not_pure_ad_valorem` |
+| 2026-12-11 | `indicators.build_applicable_rates`: a preference whose eligibility is not evidenced gets no rate and status `scheme_eligibility_unverified`, with its scheme named, whether or not an eligibility file was supplied. | Without a file the rate was kept; with a file that had no match the row fell through to `no_observation` and the reason was lost. | `test_without_an_eligibility_file_a_preferential_rate_is_blanked`, `test_with_an_eligibility_file_that_has_no_match_the_reason_is_kept` |
+| 2026-12-11 | `reconcile.label_reconciliation` and the pilot script: the gate runs before anything is written; every output row carries `reconciliation_status` (`reconciled` only if the gate passed and that row matched); the report carries `layer_status` (`pilot_unreconciled` unless the gate passed). The BGD applicable rates are now written too (`tariff_applicable_bgd.parquet`). `applicable_status` is unchanged. | Unreconciled rates were written, labelled `observed`, before the gate ran. | `test_without_a_gate_no_rate_is_labelled_reconciled`, `test_a_failed_gate_leaves_every_rate_unreconciled`, `test_a_passed_gate_reconciles_only_the_rows_it_compared`, `test_pilot_outputs_carry_the_reconciliation_label_and_layer_status` |
+| 2026-12-11 | Pilot `--live` reads the archive written by `fetch_tariffs.py` (`--cache`) and makes no request; the report states whether any preferential leg exists (`preferential_leg`). | `--live` re-queried WITS, bypassing the cache and its hashes. It queries partner 000 only, so the gate compares zero rows; that is now stated in the report rather than left to be discovered. Getting a preferential leg is a design question for the owner. | `test_live_mode_reads_the_fetch_cache_and_makes_no_request`, `test_live_mode_reports_why_nothing_could_be_reconciled` |
+| 2026-12-11 | Fixture mode writes to `data/private/tariffs_fixture/` by default, never to `data/private/tariffs/`. | Running the pilot without arguments would have recreated the deleted fixture outputs (fixture rates labelled `observed`) in the real output folder. | `test_fixture_mode_never_writes_to_the_real_output_folder` |
+| 2026-12-11 | `fetch.py`: archives the response bytes untouched and hashes those bytes; `parse_cached` refuses a file whose hash no longer matches. | On Windows the text was re-encoded and newlines converted, so the archived file did not match its recorded SHA-256. | `test_archived_file_hash_matches_the_manifest_byte_for_byte` |
+| 2026-12-11 | `concordance.py`: the note names the row's nomenclature. Pilot: competitor gaps kept only against the product's sector set (`restrict_to_competitor_sets`, `competitor_sets_by_hs6`). | The note embedded a pandas Series repr; every product was compared with the union of all competitor sets. | `test_concordance_note_names_the_nomenclature_not_a_pandas_repr`, `test_gaps_are_kept_only_for_the_products_own_competitor_set`, `test_pilot_maps_each_product_to_its_sector_competitors` |
+| 2026-12-11 | `sources.parse_wits_sdmx` reads attributes attached to each observation as well as to the series. A real response is now a fixture (`tests/fixtures/wits_trains_live_918_610910.xml`). | Found on the first real fetch: the live service puts `TARIFFTYPE`, `NOMENCODE` and line counts on each observation, so all 175 rows parsed as regime `UNKNOWN` and would have been dropped. | `test_parser_reads_attributes_attached_to_each_observation` |
+
+**Fetch.** `fetch_tariffs.py` plan: 35 requests (7 products x 5 markets, partner 000,
+2018-2022), `logs/phase4/fetch_dry_run.out`. Run 2026-12-11 with a generic User-Agent
+(the repository default carries a personal contact address; not sent pending the owner's
+decision): 35 of 35 returned 200, 177,306 bytes archived, 35 distinct hashes
+(`logs/phase4/fetch_run.out`). Parsed: 175 rows, all MFN, all `observed`; per market 28 rows
+in HS2017 (2018-2021) and 7 in HS2022 (2022), none in HS2012
+(`logs/phase4/fetch_cache_summary.out`).
+
+**Consequences for the pilot, not yet acted on.** (1) Without an HS2017/HS2022 to HS2012
+correspondence table every row is dropped as `hs_revision_mismatch`. (2) The cache holds no
+preferential rate, so the engine resolves no BGD applicable rate and the gate will compare
+zero rows whatever benchmark is supplied. The layer stays pilot and unreconciled.
+

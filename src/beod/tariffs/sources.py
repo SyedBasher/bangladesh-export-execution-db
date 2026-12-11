@@ -93,6 +93,7 @@ def parse_wits_sdmx(xml_text: str, *, source_url: str, retrieved_at: str | None 
             for v in node:
                 if v.get("id") is not None:
                     target[v.get("id")] = v.get("value")
+        series_attrs = attrs
         for obs in series:
             if not obs.tag.endswith("Obs"):
                 continue
@@ -100,6 +101,16 @@ def parse_wits_sdmx(xml_text: str, *, source_url: str, retrieved_at: str | None 
             val = next((c for c in obs if c.tag.endswith("ObsValue")), None)
             year = dim.get("value") if dim is not None else None
             raw = val.get("value") if val is not None else None
+            # The live service attaches TARIFFTYPE, NOMENCODE and the line counts to each
+            # observation (the nomenclature can change from one year to the next within a
+            # series); older responses carried them on the series. Read both, with the
+            # observation's own value taking precedence.
+            attrs = dict(series_attrs)
+            obs_attr_node = next((c for c in obs if c.tag.endswith("Attributes")), None)
+            if obs_attr_node is not None:
+                for v in obs_attr_node:
+                    if v.get("id") is not None:
+                        attrs[v.get("id")] = v.get("value")
 
             partner = key.get("PARTNER")
             tariff_type = (attrs.get("TARIFFTYPE") or "").upper()

@@ -78,7 +78,6 @@ def build_applicable_rates(official: pd.DataFrame, beneficiary_iso3: str,
             on=["beneficiary_iso3", "scheme_key", "year"], how="left")
         unverified = mine["_ok"].isna()
         mine.loc[unverified, "status"] = TariffStatus.SCHEME_ELIGIBILITY_UNVERIFIED.value
-        mine = mine[~unverified]
         mine["eligibility_evidence"] = mine["evidence_url"].fillna("")
     else:
         mine["eligibility_evidence"] = ""
@@ -90,15 +89,26 @@ def build_applicable_rates(official: pd.DataFrame, beneficiary_iso3: str,
     seen = set()
     for keys, g in grouped:
         seen.add(keys)
+        verified = g[g["status"].eq(TariffStatus.OBSERVED.value)]
+        if verified.empty:
+            # A preference exists but membership is not evidenced. The rate is withheld,
+            # not carried with a warning label: a number in the rate column gets used.
+            rows.append(dict(zip(APPLICABLE_KEY, keys), **{
+                "applicable_rate_pct": np.nan,
+                "applicable_basis": Regime.UNKNOWN.value,
+                "applicable_scheme": "; ".join(sorted(set(g["scheme_key"].dropna().astype(str)))) or None,
+                "applicable_status": TariffStatus.SCHEME_ELIGIBILITY_UNVERIFIED.value,
+                "eligibility_evidence": "",
+            }))
+            continue
+        g = verified
         rates = g["rate_ad_valorem_pct"].dropna().unique()
         if len(rates) == 1:
             rows.append(dict(zip(APPLICABLE_KEY, keys), **{
                 "applicable_rate_pct": float(rates[0]),
                 "applicable_basis": Regime.PREFERENTIAL.value,
                 "applicable_scheme": "; ".join(sorted(set(g["scheme_key"].dropna().astype(str)))) or None,
-                "applicable_status": (TariffStatus.SCHEME_ELIGIBILITY_UNVERIFIED.value
-                                      if (g["status"] == TariffStatus.SCHEME_ELIGIBILITY_UNVERIFIED.value).any()
-                                      else TariffStatus.OBSERVED.value),
+                "applicable_status": TariffStatus.OBSERVED.value,
                 "eligibility_evidence": "; ".join(sorted(set(g["eligibility_evidence"].dropna()))),
             }))
         else:
@@ -252,6 +262,22 @@ def graduation_impact(margins: pd.DataFrame, scenario: GraduationScenario,
     out["graduation_margin_loss_pp"] = np.where(
         computable, out["post_graduation_rate_pct"] - out["applicable_rate_pct"], np.nan)
     return out
+
+
+def restrict_to_competitor_sets(gaps: pd.DataFrame,
+                                sets_by_hs6: dict[str, list[str]]) -> pd.DataFrame:
+    """Keep each product's gaps only against the competitors chosen for its sector.
+
+    The configuration names a competitor set per sector because the rival that binds in
+    jute is not the one that binds in knitwear. A gap against a country outside the
+    product's set is dropped rather than left to become the "worst competitor".
+    """
+    if gaps.empty:
+        return gaps
+    allowed = {(str(h).zfill(6), c) for h, cs in sets_by_hs6.items() for c in cs}
+    keep = [(str(h).zfill(6), c) in allowed
+            for h, c in zip(gaps["hs6"], gaps["competitor_iso3"])]
+    return gaps.loc[keep].reset_index(drop=True)
 
 
 def market_access_change(margins_by_year: pd.DataFrame, lag: int = 1) -> pd.DataFrame:

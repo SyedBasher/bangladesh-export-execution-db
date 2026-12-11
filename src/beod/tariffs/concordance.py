@@ -107,8 +107,8 @@ def map_to_beoed_nomenclature(
     if correspondence is None:
         out.loc[other, "concordance_status"] = TariffStatus.HS_REVISION_MISMATCH.value
         out.loc[other, "concordance_note"] = (
-            f"observation is {out.loc[other, nomenclature_col].astype(str)} and no HS "
-            f"correspondence table was supplied to reach {target}"
+            "observation is " + out.loc[other, nomenclature_col].astype(str)
+            + f" and no HS correspondence table was supplied to reach {target}"
         )
         return out
 

@@ -50,11 +50,22 @@ _FREE_TOKENS = {"free", "freely", "0", "0.0", "0.00", "nil", "exempt",
                 "no duty", "duty free", "duty-free"}
 
 _PERCENT = re.compile(r"(?P<value>\d{1,3}(?:[.,]\d+)?)\s*%")
-# A monetary amount per unit: the signature of a specific duty.
+# A pure ad valorem duty is a single percentage and nothing else. Anything left over once
+# the percentage is removed -- a monetary amount, a unit code, an agricultural component,
+# a footnote -- means the expression is not purely ad valorem and is refused.
+_PURE_PERCENT = re.compile(r"^\s*\d{1,3}(?:[.,]\d+)?\s*%\s*$")
+_CURRENCY = r"(?:EUR|GBP|USD|JPY|CAD|€|£|\$)"
+# A monetary amount, whichever side of the number the currency sits and whatever follows
+# it: "20.7 EUR / 100 kg", "176.8 EUR DTN" (TARIC writes the unit as a code, no slash),
+# "EUR 2.5 / kg". The unit is captured where present but is not needed to recognise one.
 _SPECIFIC = re.compile(
-    r"(?P<amount>\d+(?:[.,]\d+)?)\s*(?P<currency>EUR|GBP|USD|€|£|\$)\s*/?\s*"
-    r"(?P<per>(?:\d+\s*)?(?:kg|kgm|100\s*kg|tonne|t|litre|l|hl|piece|p/st|item|m2|m3|unit)\b)",
+    rf"(?:(?P<amount>\d+(?:[.,]\d+)?)\s*(?P<currency>{_CURRENCY})"
+    rf"|(?P<currency2>{_CURRENCY})\s*(?P<amount2>\d+(?:[.,]\d+)?))"
+    r"\s*/?\s*(?P<per>(?:\d+\s*)?[A-Za-z][A-Za-z0-9/ ]*)?",
     re.IGNORECASE)
+# TARIC agricultural components: entry price / Meursing amounts that are specific duties
+# in all but name (EA, EAR, ADSZ, ADSZR, ADFM, ADFMR).
+_AGRI_COMPONENT = re.compile(r"\b(?:EA|EAR|ADSZ|ADSZR|ADFM|ADFMR)\b", re.IGNORECASE)
 _LIMIT = re.compile(r"\b(?P<kind>MAX|MIN|MAXIMUM|MINIMUM)\b", re.IGNORECASE)
 
 
@@ -94,22 +105,30 @@ def parse_duty(expression) -> DutyExpression:
                               note="free of duty")
 
     percents = [_number(m.group("value")) for m in _PERCENT.finditer(raw)]
-    specifics = [
-        {"amount": _number(m.group("amount")), "currency": m.group("currency"),
-         "per": re.sub(r"\s+", " ", m.group("per")).strip().lower()}
-        for m in _SPECIFIC.finditer(raw)
-    ]
+    specifics = []
+    for m in _SPECIFIC.finditer(raw):
+        amount = m.group("amount") or m.group("amount2")
+        currency = m.group("currency") or m.group("currency2")
+        per = re.sub(r"\s+", " ", m.group("per") or "").strip().lower()
+        specifics.append({"amount": _number(amount), "currency": currency, "per": per})
+    agri = bool(_AGRI_COMPONENT.search(raw))
     limit = _LIMIT.search(raw)
 
-    if percents and not specifics and not limit:
+    if percents and not specifics and not agri and not limit:
         if len(set(percents)) > 1:
             return DutyExpression(
                 raw, DutyKind.UNPARSED, None, TariffStatus.AMBIGUOUS_MULTIPLE_BASES,
                 components=tuple(percents),
                 note="more than one distinct percentage and no rule to choose between them")
+        if not _PURE_PERCENT.match(raw):
+            return DutyExpression(
+                raw, DutyKind.UNPARSED, None, TariffStatus.AMBIGUOUS_MULTIPLE_BASES,
+                components=tuple(percents),
+                note="a percentage with other text that is not recognised; add a pattern "
+                     "rather than guessing that the percentage is the whole duty")
         return DutyExpression(raw, DutyKind.AD_VALOREM, percents[0], TariffStatus.OBSERVED)
 
-    if percents and (specifics or limit):
+    if percents and (specifics or agri or limit):
         # A MAX or MIN keyword makes the monetary amount a ceiling or floor on the ad
         # valorem duty, not a component added to it. Both are refused, but the kind is
         # reported accurately because the two behave differently at different unit values.
@@ -119,14 +138,15 @@ def parse_duty(expression) -> DutyExpression:
             components=tuple(percents) + tuple(s["amount"] for s in specifics),
             note=("the ad valorem component is qualified by a ceiling or floor" if kind is
                   DutyKind.AD_VALOREM_WITH_LIMIT else
-                  "compound duty: the specific component needs a unit value to express as a "
-                  "percentage, and the source does not supply one"))
+                  "compound duty: the specific or agricultural component needs a unit value "
+                  "to express as a percentage, and the source does not supply one"))
 
     if specifics:
+        per = specifics[0]["per"] or "unit (not stated)"
         return DutyExpression(
             raw, DutyKind.SPECIFIC, None, TariffStatus.SPECIFIC_DUTY_NOT_AD_VALOREM,
             components=tuple(s["amount"] for s in specifics),
-            note=f"specific duty per {specifics[0]['per']}; no percentage exists")
+            note=f"specific duty per {per}; no percentage exists")
 
     return DutyExpression(raw, DutyKind.UNPARSED, None, TariffStatus.AMBIGUOUS_MULTIPLE_BASES,
                           note="duty expression not recognised; add a pattern rather than "

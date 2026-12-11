@@ -137,11 +137,17 @@ class CachingFetcher:
                                          "User-Agent": self.user_agent})
                 entry["status"] = int(getattr(r, "status_code", 0))
                 if entry["status"] == 200:
-                    body = r.text
+                    # Archive the bytes the publisher served, untouched. Writing decoded
+                    # text would re-encode it and, on Windows, turn every newline into
+                    # CRLF, so the file on disk would no longer match its recorded hash.
+                    body = getattr(r, "content", None)
+                    if not isinstance(body, (bytes, bytearray)):
+                        body = str(r.text).encode("utf-8")
+                    body = bytes(body)
                     path = self.cache_dir / f"{key}.xml"
-                    path.write_text(body, encoding="utf-8")
-                    entry["sha256"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
-                    entry["bytes"] = len(body.encode("utf-8"))
+                    path.write_bytes(body)
+                    entry["sha256"] = hashlib.sha256(body).hexdigest()
+                    entry["bytes"] = len(body)
                     entry["file"] = path.name
                 elif entry["status"] == 404:
                     entry["note"] = "no data for this key"
@@ -163,8 +169,14 @@ class CachingFetcher:
             path = self.cache_dir / entry["file"]
             if not path.exists():
                 continue
+            raw = path.read_bytes()
+            if entry.get("sha256") and hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+                raise ValueError(
+                    f"{path.name} does not match the SHA-256 recorded when it was fetched. "
+                    "The archive has been altered; re-fetch with --refresh rather than "
+                    "parse bytes whose provenance is broken.")
             got = parse_wits_sdmx(
-                path.read_text(encoding="utf-8"),
+                raw,
                 source_url=entry["url"],
                 retrieved_at=entry.get("retrieved_at", ""),
                 destination_lookup=destination_lookup,

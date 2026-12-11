@@ -181,3 +181,42 @@ def diagnose(merged: pd.DataFrame) -> dict:
                             .sub(d["published_rate_pct"].abs()).abs().le(1e-9))
         out["partial_coverage_suspected"] = bool(equals_published.mean() > 0.2)
     return out
+
+
+RECONCILIATION_LABELS = (
+    "reconciled",                      # gate passed and this row matched the authority
+    "unreconciled_gate_not_run",       # no benchmark was supplied
+    "unreconciled_gate_failed",        # gate ran and failed: nothing in the run is validated
+    "unreconciled_not_in_benchmark",   # gate passed, but the authority's extract lacks this row
+)
+
+
+def label_reconciliation(frame: pd.DataFrame, merged: pd.DataFrame | None,
+                         passed: bool | None) -> pd.DataFrame:
+    """Attach ``reconciliation_status`` to every row of an engine output.
+
+    ``applicable_status`` says whether a publisher's rate was observed; it does not say the
+    chain that produced it was checked. This label does. A row is ``reconciled`` only when
+    the gate passed and the row itself was compared and matched. A failed gate leaves every
+    row unreconciled, including the ones that happened to agree, because a failure means
+    the chain is not validated for this market.
+    """
+    out = frame.copy()
+    if merged is None or passed is None:
+        out["reconciliation_status"] = "unreconciled_gate_not_run"
+        return out
+    if not passed:
+        out["reconciliation_status"] = "unreconciled_gate_failed"
+        return out
+    ok = merged[merged["within_tolerance"].fillna(False).astype(bool)]
+    keys = {(str(h).zfill(6), int(d), int(y))
+            for h, d, y in zip(ok["hs6"], ok["destination_code"], ok["year"])}
+    status = []
+    for h, d, y in zip(out["hs6"], out["destination_code"], out["year"]):
+        try:
+            k = (str(h).zfill(6), int(d), int(y))
+        except (TypeError, ValueError):
+            k = None
+        status.append("reconciled" if k in keys else "unreconciled_not_in_benchmark")
+    out["reconciliation_status"] = status
+    return out

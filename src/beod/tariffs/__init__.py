@@ -29,6 +29,7 @@ from .indicators import (  # noqa: F401
     build_applicable_rates, mfn_rates, preference_margin, competitor_gaps,
     worst_competitor_gap, graduation_impact, market_access_change,
     input_tariff_exposure, flag_attractive_but_tariff_constrained,
+    restrict_to_competitor_sets,
 )
 from .sources import (  # noqa: F401
     REGISTRY, WitsTrainsAdapter, FileAdapter, parse_wits_sdmx, wits_query_url,
@@ -44,6 +45,7 @@ from .normalise import (  # noqa: F401
 )
 from .reconcile import (  # noqa: F401
     ReconciliationResult, REQUIRED_BENCHMARK_COLUMNS, load_benchmark, reconcile, diagnose,
+    RECONCILIATION_LABELS, label_reconciliation,
 )
 
 __all__ = [n for n in dir() if not n.startswith("_")]
