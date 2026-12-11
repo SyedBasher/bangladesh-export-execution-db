@@ -1,0 +1,25 @@
+name: Notify search engines (IndexNow)
+
+# Tells Bing (and the other IndexNow engines) about the site's pages after the
+# website in docs/ changes. Google does not use IndexNow; it reads docs/sitemap.xml.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for GitHub Pages to publish
+        run: sleep 90
+      - name: Send the sitemap's pages to IndexNow
+        run: |
+          KEY=d4adb3d7a0aaa07005fc99b3bf249c7d
+          URLS=$(grep -o '<loc>[^<]*</loc>' docs/sitemap.xml | sed -e 's/<loc>//' -e 's/<\/loc>//' | jq -R . | jq -s -c .)
+          BODY=$(jq -n -c --arg key "$KEY" --argjson urls "$URLS" \
+            '{host:"roptani.mangroveintel.com", key:$key, keyLocation:("https://roptani.mangroveintel.com/"+$key+".txt"), urlList:$urls}')
+          curl -sS -o /dev/null -w "IndexNow HTTP %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H "Content-Type: application/json; charset=utf-8" -d "$BODY"

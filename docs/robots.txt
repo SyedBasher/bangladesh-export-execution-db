@@ -1,0 +1,6 @@
+# Roptani (roptani.mangroveintel.com). All public pages may be crawled,
+# including by AI search and answer engines.
+User-agent: *
+Allow: /
+
+Sitemap: https://roptani.mangroveintel.com/sitemap.xml

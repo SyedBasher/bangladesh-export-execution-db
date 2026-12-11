@@ -1,0 +1,34 @@
+# Roptani
+
+> Roptani shows which markets Bangladeshi products can grow into next, and how likely Bangladesh is to break in and stay. A Mangrove Intelligence product.
+
+Roptani (রপ্তানি, Bangla for "export") is a Mangrove Intelligence product (https://www.mangroveintel.com/).
+It is built on BEOED, the Bangladesh Export Opportunity & Execution Database, an open research
+dataset (https://github.com/SyedBasher/bangladesh-export-execution-db). The site is in English and Bangla. Contact: info@mangroveintel.com.
+
+## Main pages
+
+- [Home (English)](https://roptani.mangroveintel.com/)
+- [Home (Bangla)](https://roptani.mangroveintel.com/bn/)
+- [Research and method](https://roptani.mangroveintel.com/research.html)
+- [Research and method (Bangla)](https://roptani.mangroveintel.com/bn/research.html)
+
+## Documentation
+
+- [commercial_boundary.html](https://roptani.mangroveintel.com/commercial_boundary.html)
+- [data_dictionary.html](https://roptani.mangroveintel.com/data_dictionary.html)
+- [github_distribution.html](https://roptani.mangroveintel.com/github_distribution.html)
+- [interpretation.html](https://roptani.mangroveintel.com/interpretation.html)
+- [methodology.html](https://roptani.mangroveintel.com/methodology.html)
+- [overview.html](https://roptani.mangroveintel.com/overview.html)
+- [release_policy.html](https://roptani.mangroveintel.com/release_policy.html)
+- [reproducibility.html](https://roptani.mangroveintel.com/reproducibility.html)
+- [sources_licensing.html](https://roptani.mangroveintel.com/sources_licensing.html)
+- [tariff_engine.html](https://roptani.mangroveintel.com/tariff_engine.html)
+- [tariff_feasibility_audit.html](https://roptani.mangroveintel.com/tariff_feasibility_audit.html)
+- [user_guide.html](https://roptani.mangroveintel.com/user_guide.html)
+- [v01_v04_build_notes.html](https://roptani.mangroveintel.com/v01_v04_build_notes.html)
+
+## Data
+
+- [Public releases](https://github.com/SyedBasher/bangladesh-export-execution-db/releases)

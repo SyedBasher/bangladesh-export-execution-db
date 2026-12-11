@@ -70,3 +70,18 @@ def test_pages_offer_no_persistence_probability_and_carry_one_accuracy_claim():
     assert 'id="validation-notes"' in research and "uncorrected for selection" in research
     assert "mangrove-mark" not in en
     assert "Roptani is built on BEOED, the Bangladesh Export Opportunity &amp; Execution Database." in en
+
+
+def test_sitemap_lists_both_languages_and_every_published_doc_page():
+    xml = build_site.sitemap()
+    for page in ["", "bn/", "research.html", "bn/research.html"] + build_site.doc_pages():
+        assert f"<loc>{build_site.SITE_URL}{page}</loc>" in xml
+    assert "WEBSITE_DEPLOY" not in xml
+    assert f"Sitemap: {build_site.SITE_URL}sitemap.xml" in build_site.robots()
+
+
+def test_homepage_structured_data_is_valid_json():
+    for lang in ("en", "bn"):
+        block = build_site.home_jsonld(build_site.Text(lang))
+        data = json.loads(block.split(">", 1)[1].rsplit("</script>", 1)[0])
+        assert {g["@type"] for g in data["@graph"]} == {"WebSite", "WebPage", "Organization"}

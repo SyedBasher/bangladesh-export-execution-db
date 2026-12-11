@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://roptani.mangroveintel.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/bn/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/research.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/research.html"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/research.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/research.html"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/bn/research.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/research.html"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/research.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/research.html"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/commercial_boundary.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/data_dictionary.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/github_distribution.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/interpretation.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/methodology.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/overview.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/release_policy.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/reproducibility.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/sources_licensing.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/tariff_engine.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/tariff_feasibility_audit.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/user_guide.html</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/v01_v04_build_notes.html</loc>
+    <priority>0.5</priority>
+  </url>
+</urlset>

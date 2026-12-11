@@ -17,6 +17,8 @@ GitHub Pages from the `main` branch.
 | `index.html`, `bn/index.html` | `scripts/build_site.py` (homepage, English and Bangla) |
 | `research.html`, `bn/research.html` | `scripts/build_site.py` (research page) |
 | `_layouts/default.html` | `scripts/build_site.py` (header and footer of the documentation pages) |
+| `sitemap.xml`, `robots.txt`, `llms.txt` | `scripts/build_site.py` (files for search engines) |
+| `<key>.txt` (32 hex characters) | IndexNow key for Bing; used by `.github/workflows/indexnow.yml` |
 | `_data/site_facts.json` | `scripts/build_site.py` (every figure on the pages, with its source) |
 | `_data/en.yml`, `_data/bn.yml` | by hand: all the site's text. Every Bangla string is in `bn.yml` |
 | `*.md` | by hand: the documentation pages, in English, at their original addresses |
@@ -72,3 +74,13 @@ Any product-market explorer on the site may show only free-tier content: the 25-
 
 ## Commercial boundary
 Do not publish the private entry/survival probabilities, candidate-firm scores, constraint classifications or client-specific scenario outputs unless you make a deliberate release decision.
+
+## Search engines
+
+Google: the `mangroveintel.com` domain property in Search Console already covers this
+subdomain, so no separate verification is needed. Submit `https://roptani.mangroveintel.com/sitemap.xml`
+under that property's Sitemaps page.
+
+Bing: the IndexNow workflow tells Bing about every page in the sitemap each time `docs/`
+changes on `main`. In Bing Webmaster Tools, add the sitemap address under the
+`mangroveintel.com` site (or add the subdomain by importing from Search Console).

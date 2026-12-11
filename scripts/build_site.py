@@ -7,6 +7,7 @@ The site is the repository's docs/ folder, served by GitHub Pages. This script w
     docs/research.html         English research page
     docs/bn/research.html      Bangla research page (Bangla summary, English detail)
     docs/_layouts/default.html header and footer of the documentation pages
+    docs/sitemap.xml, docs/robots.txt, docs/llms.txt   files for search engines
     docs/_data/site_facts.json every figure the pages show, with its source file
 
 No figure is typed into a page by hand. The facts are read from the build outputs:
@@ -375,6 +376,27 @@ def example_card(t: Text, f: dict) -> str:
 """
 
 
+def home_jsonld(t: Text) -> str:
+    """Search-engine description of the site and its publisher (homepage only)."""
+    url = SITE_URL if t.lang == "en" else SITE_URL + "bn/"
+    org = {"@type": "Organization", "@id": MANGROVE_URL + "#org", "name": "Mangrove Intelligence",
+           "url": MANGROVE_URL, "logo": MANGROVE_URL + "mangrove-icon-1024.png",
+           "sameAs": ["https://x.com/MangroveIntel"]}
+    graph = [
+        {"@type": "WebSite", "@id": SITE_URL + "#website", "name": "Roptani",
+         "alternateName": ["রপ্তানি", "BEOED"], "url": SITE_URL,
+         "inLanguage": ["en", "bn"], "publisher": {"@id": MANGROVE_URL + "#org"}},
+        {"@type": "WebPage", "@id": url + "#page", "url": url, "name": t.get("meta.home_title"),
+         "description": t.get("meta.home_description"), "inLanguage": t.lang,
+         "isPartOf": {"@id": SITE_URL + "#website"},
+         "primaryImageOfPage": SITE_URL + "assets/social-card.png"},
+        org,
+    ]
+    data = {"@context": "https://schema.org", "@graph": graph}
+    return ('  <script type="application/ld+json">\n' + json.dumps(data, indent=2, ensure_ascii=False)
+            + "\n  </script>\n")
+
+
 def homepage(t: Text, f: dict) -> str:
     root = "" if t.lang == "en" else "../"
     other = "bn/" if t.lang == "en" else "../"
@@ -393,7 +415,8 @@ def homepage(t: Text, f: dict) -> str:
               f'title="{esc(t.get("access.subscriber.note_label"))}">*</a></sup>')
     li = lambda items: "".join(f"<li>{esc(x).replace('{note}', marker)}</li>" for x in items)
 
-    return head(t, root, t.get("meta.home_title"), t.get("meta.home_description"), "index", OLD_ANCHORS) + f"""<body>
+    return head(t, root, t.get("meta.home_title"), t.get("meta.home_description"), "index",
+                OLD_ANCHORS + home_jsonld(t)) + f"""<body>
 {header(t, root, "./", other, True)}
   <main id="top">
     <section class="hero shell">
@@ -701,6 +724,11 @@ def docs_layout(f: dict) -> str:
     page = "\n".join(line for line in page.split("\n")
                      if 'rel="canonical"' not in line and "hreflang" not in line and "og:url" not in line)
     page = page.replace('og:type" content="website"', 'og:type" content="article"')
+    own = SITE_URL.rstrip("/") + "{{ page.url }}"
+    page = page.replace('  <meta name="theme-color"',
+                        f'  <link rel="canonical" href="{own}" />\n  <meta name="theme-color"', 1)
+    page = page.replace('  <meta property="og:image" ',
+                        f'  <meta property="og:url" content="{own}" />\n  <meta property="og:image" ', 1)
     return page + f"""<body>
 {header(t, "", "./", "bn/", False).replace('href="#top"', 'href="#doc"')}
   <main class="doc-page" id="doc">
@@ -710,6 +738,72 @@ def docs_layout(f: dict) -> str:
 
 {footer(t, f, "", "./")}</body>
 </html>
+"""
+
+
+# --------------------------------------------------------------------------- crawler files
+
+# Documentation pages that are not meant for search results.
+NOT_IN_SITEMAP = {"WEBSITE_DEPLOY.md"}  # excluded from the Jekyll build in _config.yml
+
+
+def doc_pages() -> list[str]:
+    """Published Markdown pages (those with front matter), as their .html addresses."""
+    out = []
+    for md in sorted(DOCS.glob("*.md")):
+        if md.name in NOT_IN_SITEMAP or not md.read_text(encoding="utf-8").startswith("---"):
+            continue
+        out.append(md.stem + ".html")
+    return out
+
+
+def sitemap() -> str:
+    pairs = [("", "bn/", "1.0"), ("research.html", "bn/research.html", "0.8")]
+    rows = []
+    for en, bn, prio in pairs:
+        alt = (f'    <xhtml:link rel="alternate" hreflang="en" href="{SITE_URL}{en}"/>\n'
+               f'    <xhtml:link rel="alternate" hreflang="bn" href="{SITE_URL}{bn}"/>\n'
+               f'    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL}{en}"/>\n')
+        for loc in (en, bn):
+            rows.append(f"  <url>\n    <loc>{SITE_URL}{loc}</loc>\n{alt}    <priority>{prio}</priority>\n  </url>")
+    for page in doc_pages():
+        rows.append(f"  <url>\n    <loc>{SITE_URL}{page}</loc>\n    <priority>0.5</priority>\n  </url>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(rows) + "\n</urlset>\n")
+
+
+def robots() -> str:
+    return ("# Roptani (roptani.mangroveintel.com). All public pages may be crawled,\n"
+            "# including by AI search and answer engines.\n"
+            "User-agent: *\nAllow: /\n\n"
+            f"Sitemap: {SITE_URL}sitemap.xml\n")
+
+
+def llms(t: Text) -> str:
+    docs = "\n".join(f"- [{page}]({SITE_URL}{page})" for page in doc_pages())
+    return f"""# Roptani
+
+> {t.get("meta.home_description")}
+
+Roptani (রপ্তানি, Bangla for "export") is a Mangrove Intelligence product ({MANGROVE_URL}).
+It is built on BEOED, the Bangladesh Export Opportunity & Execution Database, an open research
+dataset ({REPO_URL}). The site is in English and Bangla. Contact: {CONTACT}.
+
+## Main pages
+
+- [Home (English)]({SITE_URL})
+- [Home (Bangla)]({SITE_URL}bn/)
+- [Research and method]({SITE_URL}research.html)
+- [Research and method (Bangla)]({SITE_URL}bn/research.html)
+
+## Documentation
+
+{docs}
+
+## Data
+
+- [Public releases]({RELEASES_URL})
 """
 
 
@@ -739,6 +833,9 @@ def main() -> None:
     write(DOCS / "research.html", research_page(en, facts))
     write(DOCS / "bn/research.html", research_page(bn, facts))
     write(DOCS / "_layouts/default.html", docs_layout(facts))
+    write(DOCS / "sitemap.xml", sitemap())
+    write(DOCS / "robots.txt", robots())
+    write(DOCS / "llms.txt", llms(en))
 
 
 if __name__ == "__main__":
