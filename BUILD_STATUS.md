@@ -342,3 +342,30 @@ retired, `release.yml` replaced.
 | 2026-12-11 | Version v0.3.0 in `pyproject.toml`, `CITATION.cff` (licence added; `date-released` removed until the release is published), the site (stamp, JSON-LD, layer names) and the manifest. The site's two links to `BEOED_Companion_Guide_v0.2.2.pdf`, which does not exist, now point to the methodology page. | Labels must describe what exists. | — |
 | 2026-12-11 | `.gitignore`: staged release files, the sample CSVs and the model reports are release assets, not committed. | Consistent with the existing rule that built outputs go to Releases. | — |
 | 2026-12-11 | Firm registry seed files rebuilt by the repair run were restored to their committed versions: the CSV/JSON differed only in line endings, the `.dta`/`.xlsx` only in embedded timestamps. | Keep rebuild noise out of the push. | — |
+
+**Owner's decisions on the staging stop (2026-12-11).** The first staging run stopped:
+the boundary pattern flagged `market_cagr_5y_model` (a model feature, not a score) in all
+three panels (`logs/phase5/` console). Decided: keep it; replace any exemption with an
+explicit allow-list. Contact address stays as published (`CITATION.cff`, site). The v0.1.5
+companion guide is not published as current.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `stage_release.py`: extract panels are written through an allow-list — identifiers, the nine model features (`beod.models.FEATURES`) and the realised outcomes (`entry_within_3y`, `future_1..3`, `bd_entry`, `entered_at_y`, `persisted`, `years_active_in_window`, `active_at_endpoint`, `active_after_3y`). Staging stops if a source panel has any probability or score column, or lacks a model feature. `panels/COLUMNS.txt` in the extract lists kept and left-out columns. The `data/public` boundary check is unchanged. | Owner's decision. | `test_extract_panels_keep_only_the_allow_list`, `test_extract_refuses_a_panel_without_the_model_features`, `test_extract_refuses_a_scored_panel` |
+| 2026-12-11 | `docs/BEOED_Companion_Guide_v0.1.5.{pdf,tex}` moved to `docs/archive/`, with a page labelling them "describes v0.1.5, superseded by docs/methodology.md". The site links only to the methodology page. | Owner's decision: not presented as current. | — |
+| 2026-12-11 | `docs/data_dictionary.md`: `market_cagr_5y_model` is not in the public files but is published in the extract panels. | Follows the allow-list decision. | — |
+
+**Push and publish order (owner's decision).** 1. Push the branch `apply-v0.2.3`. 2. Build
+the draft release from that branch (`full_build.yml` on the branch, then `release.yml`
+with the tag and that run's ID); the owner checks and publishes it. 3. Only then merge to
+`main`, so the site never says "released" before the release exists. 4. After the merge,
+run `full_build.yml` once by hand on `main` to confirm the GitHub runner copes (memory, the
+180-minute timeout, a cold BACI download). Not yet done.
+
+**BACI version is pinned to 202601.** It is set in `config/build.yml` (`baci_version`),
+`src/beod/download.py` (`DEFAULT_BACI_URL`, `BACI_HS12_V202601.zip`) and
+`.github/workflows/full_build.yml` (cache key `baci-hs12-v202601` and the archive path),
+as defaults in `src/beod/build_core.py` (`version="202601"`) and `scripts/build_v02.py`
+(`derived_from_BACI_202601`), and stated in `config/variables.yml`, `write_manifest.py`,
+`README.md`, `CITATION.cff` and the site. All of these
+must be updated together when CEPII issues the next BACI release.

@@ -42,7 +42,9 @@ def _tree(root: Path, qa_pass=True, public_cols=("year", "hs6", "destination_cod
     for d in ("data/public", "data/private", "data/derived", "release/open_extract"):
         (root / d).mkdir(parents=True)
     pd.DataFrame({c: [1] for c in public_cols}).to_parquet(root / "data/public/beoed_public_latest.parquet")
-    panel = pd.DataFrame({"year": [2015], "hs6": ["610910"], "entry_within_3y": [0]})
+    from beod.models import FEATURES
+    panel = pd.DataFrame({"year": [2015], "hs6": ["610910"], "entry_within_3y": [0],
+                          "prod_usd": [5.0], **{f: [0.1] for f in FEATURES}})
     for name in ("entry_training_panel", "selection_panel", "survival_training_panel"):
         panel.to_parquet(root / f"data/private/{name}.parquet")
     pd.DataFrame({"hs6": ["610910"], "entry_probability_3y": [0.4]}).to_parquet(
@@ -105,4 +107,28 @@ def test_extract_refuses_a_scored_panel(tmp_path):
     pd.DataFrame({"hs6": ["1"], "entry_probability_3y": [0.2]}).to_parquet(
         root / "data/private/selection_panel.parquet")
     with pytest.raises(SystemExit, match="entry_probability_3y"):
+        mod.build_open_extract(root, tmp_path / "x.zip", commit="x", code_tar=_code_tar())
+
+
+def test_extract_panels_keep_only_the_allow_list(tmp_path):
+    from beod.models import FEATURES
+    mod = _stage_mod()
+    root = tmp_path / "repo"
+    _tree(root)
+    info = mod.build_open_extract(root, tmp_path / "x.zip", commit="x", code_tar=_code_tar())
+    kept, left = info["columns_left_out"]["panels/entry_training_panel"]
+    assert "market_cagr_5y_model" in kept and set(FEATURES) <= set(kept)
+    assert left == ["prod_usd"]
+    with zipfile.ZipFile(tmp_path / "x.zip") as z:
+        cols = pd.read_parquet(io.BytesIO(z.read("panels/selection_panel.parquet"))).columns
+        assert "prod_usd" not in cols and "entry_within_3y" in cols
+        assert "prod_usd" in z.read("panels/COLUMNS.txt").decode()
+
+
+def test_extract_refuses_a_panel_without_the_model_features(tmp_path):
+    mod = _stage_mod()
+    root = tmp_path / "repo"
+    _tree(root)
+    pd.DataFrame({"year": [2015], "hs6": ["1"]}).to_parquet(root / "data/private/survival_training_panel.parquet")
+    with pytest.raises(SystemExit, match="lacks model features"):
         mod.build_open_extract(root, tmp_path / "x.zip", commit="x", code_tar=_code_tar())

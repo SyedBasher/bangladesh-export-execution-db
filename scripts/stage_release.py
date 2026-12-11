@@ -8,7 +8,8 @@ Nothing is uploaded. The script stops with an error, and stages nothing, if
   * the QA report is missing or `qa_pass` is not true;
   * any file under data/public/ carries a private column (probabilities, firm matches,
     constraint, selection or tariff fields);
-  * any panel in the open extract carries one.
+  * any panel for the open extract carries a probability or score column. Panels are
+    written through an allow-list: identifiers, the nine model features, realised outcomes.
 
 What is staged is an explicit allowlist:
   * the public data files and the complexity tables listed in `ASSET_KEYS`;
@@ -48,6 +49,41 @@ PRIVATE = re.compile(
     r"market_size_pct|market_growth_pct|supplier_openness_pct",
     re.I,
 )
+
+# Open-extract panels are filtered through an explicit allow-list: identifiers, the nine
+# model features (beod.models.FEATURES) and the realised outcomes. Nothing else is
+# written. Separately, staging stops if a source panel carries any probability or score
+# column, so a scored panel is refused loudly rather than silently filtered.
+PANEL_IDENTIFIERS = ["year", "feature_year", "hs6", "destination_code"]
+REALISED_OUTCOMES = [
+    "entry_within_3y",                     # entry panel: crossed the threshold in y+1..y+3
+    "future_1", "future_2", "future_3",    # Bangladesh's realised exports in y+1..y+3
+    "bd_entry", "entered_at_y",            # selection: realised exports at y, and entry
+    "persisted", "years_active_in_window", "active_at_endpoint", "active_after_3y",
+]
+SCORE_COLUMN = re.compile(r"probab|_prob|score|candidate|match|mills|durable", re.I)
+
+
+def model_features() -> list[str]:
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
+    from beod.models import FEATURES
+    return list(FEATURES)
+
+
+def panel_allow_list() -> list[str]:
+    return PANEL_IDENTIFIERS + model_features() + REALISED_OUTCOMES
+
+
+def score_columns(paths) -> dict[str, list[str]]:
+    """Map each panel that carries a probability or score column to those columns."""
+    bad = {}
+    for p in paths:
+        hits = [c for c in (columns(Path(p)) or []) if SCORE_COLUMN.search(c)]
+        if hits:
+            bad[str(p)] = hits
+    return bad
+
 
 # Manifest keys (scripts/write_manifest.py) staged as release assets.
 ASSET_KEYS = [
@@ -145,16 +181,17 @@ def build_open_extract(root: Path, dest: Path, commit: str = "HEAD", code_tar: b
     """Write the open extract zip. Returns what went into it."""
     import pandas as pd
 
-    bad = private_columns([root / s for s, _ in EXTRACT_PANELS])
+    bad = score_columns([root / s for s, _ in EXTRACT_PANELS])
     if bad:
-        raise SystemExit(f"Open extract refused: private columns in panels: {json.dumps(bad)}")
+        raise SystemExit(f"Open extract refused: probability or score columns in panels: {json.dumps(bad)}")
+    allow = panel_allow_list()
     if code_tar is None:
         code_tar = _git_archive(root, commit)
         commit_id = subprocess.run(["git", "-C", str(root), "rev-parse", commit], check=True,
                                    capture_output=True, text=True).stdout.strip()
     else:
         commit_id = commit
-    sums, contents = [], []
+    sums, contents, dropped = [], [], {}
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         def add(arcname: str, data: bytes):
             z.writestr(arcname, data)
@@ -162,11 +199,27 @@ def build_open_extract(root: Path, dest: Path, commit: str = "HEAD", code_tar: b
             contents.append(arcname)
 
         for src, stem in EXTRACT_PANELS:
-            p = root / src
-            add(f"{stem}.parquet", p.read_bytes())
+            panel = pd.read_parquet(root / src)
+            keep = [c for c in panel.columns if c in allow]
+            missing = [c for c in model_features() if c not in keep]
+            if missing:
+                raise SystemExit(f"Open extract refused: {src} lacks model features {missing}")
+            panel = panel[keep]
             buf = io.BytesIO()
-            pd.read_parquet(p).to_stata(buf, write_index=False, version=118)
+            panel.to_parquet(buf, index=False, compression="zstd")
+            add(f"{stem}.parquet", buf.getvalue())
+            buf = io.BytesIO()
+            panel.to_stata(buf, write_index=False, version=118)
             add(f"{stem}.dta", buf.getvalue())
+            dropped[stem] = (keep, [c for c in columns(root / src) if c not in allow])
+        lines = ["Columns of each panel in this extract, and the build columns left out of it.",
+                 "Kept: identifiers, the nine model features, and realised outcomes (allow-list in",
+                 "code/scripts/stage_release.py). Left-out columns are intermediate build fields;",
+                 "the code rebuilds them from BACI.", ""]
+        for stem, (kept, left) in dropped.items():
+            lines += [f"{stem}", f"  kept ({len(kept)}): {', '.join(kept)}",
+                      f"  left out ({len(left)}): {', '.join(left) or 'none'}", ""]
+        add("panels/COLUMNS.txt", "\n".join(lines).encode("utf-8"))
         for src, arc in EXTRACT_FILES:
             add(arc, (root / src).read_bytes())
         with tarfile.open(fileobj=io.BytesIO(code_tar)) as t:
@@ -175,7 +228,7 @@ def build_open_extract(root: Path, dest: Path, commit: str = "HEAD", code_tar: b
                     add(f"code/{m.name}", t.extractfile(m).read())
         add("code/COMMIT", (commit_id + "\n").encode())
         z.writestr("SHA256SUMS", "\n".join(sums) + "\n")
-    return {"commit": commit_id, "files": contents}
+    return {"commit": commit_id, "files": contents, "columns_left_out": dropped}
 
 
 def stage(root: Path, out: Path, commit: str = "HEAD", code_tar: bytes | None = None) -> list[Path]:
@@ -186,9 +239,9 @@ def stage(root: Path, out: Path, commit: str = "HEAD", code_tar: bytes | None = 
     bad = private_columns(public)
     if bad:
         raise SystemExit(f"Staging refused: private columns under data/public: {json.dumps(bad)}")
-    bad = private_columns([root / s for s, _ in EXTRACT_PANELS])
+    bad = score_columns([root / s for s, _ in EXTRACT_PANELS])
     if bad:
-        raise SystemExit(f"Staging refused: private columns in the extract panels: {json.dumps(bad)}")
+        raise SystemExit(f"Staging refused: probability or score columns in the extract panels: {json.dumps(bad)}")
 
     if out.exists():
         shutil.rmtree(out)

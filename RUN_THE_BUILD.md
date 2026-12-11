@@ -43,7 +43,8 @@ docs/BEOED_Companion_Guide_v0.1.4.pdf
 ```
 
 They describe a method the code no longer implements, which is worse than having no companion
-document at all. `docs/BEOED_Companion_Guide_v0.1.5.pdf` replaces them.
+document at all. `docs/BEOED_Companion_Guide_v0.1.5.pdf` replaced them; it is itself now
+superseded by `docs/methodology.md` and kept, labelled, in `docs/archive/`.
 
 Do not push yet. The build comes first; there is no point publishing code whose output nobody
 has seen.

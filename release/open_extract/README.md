@@ -18,9 +18,16 @@ Source data: CEPII BACI, release 202601, HS2012, 2012-2024.
 | `model_outputs/qa_report.json` | The release QA gate: checks run, the pass flag and the warnings. |
 | `price_index/price_index.parquet` | The chained Fisher index of world unit values built from BACI, with its coverage statistics. |
 | `code/` | The repository at the release commit (`code/COMMIT` names it), produced with `git archive`. |
+| `panels/COLUMNS.txt` | The columns each panel keeps and the build columns left out. |
 | `SHA256SUMS` | A checksum for every file above. |
 
-The panels contain features and realised outcomes only. They contain no model scores.
+Each panel is written through an explicit allow-list: the identifiers (`year`,
+`feature_year`, `hs6`, `destination_code`), the nine model features and the realised
+outcomes. No probability or score column is permitted, and the release build stops if a
+panel carries one. Intermediate build columns (raw values, thresholds, percentile
+components) are left out; `panels/COLUMNS.txt` lists what each panel keeps and leaves out,
+and the code rebuilds the rest from BACI.
+
 Variable definitions are in `code/docs/data_dictionary.md` and the method in
 `code/docs/methodology.md`.
 

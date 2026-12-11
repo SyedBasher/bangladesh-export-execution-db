@@ -82,7 +82,7 @@ The build may emit only the values listed below. `scripts/run_qa.py` fails the r
 
 ### Two growth columns, deliberately
 
-`market_cagr_5y` is the published descriptive five-year CAGR of destination imports and is reported even where the historical base is small, with `market_growth_status` recording whether that base is reliable. `market_cagr_5y_model` is the private column the entry and persistence models are fitted and scored on; it is blank wherever the base is missing or below the configured minimum. They are separate because the model must see the same construction at scoring time that it saw during estimation, while the public file should still carry the raw number.
+`market_cagr_5y` is the published descriptive five-year CAGR of destination imports and is reported even where the historical base is small, with `market_growth_status` recording whether that base is reliable. `market_cagr_5y_model` is the column the entry and persistence models are fitted and scored on; it is not in the public data files but is published in the panels of the open analytical extract, so the models can be refitted; it is blank wherever the base is missing or below the configured minimum. They are separate because the model must see the same construction at scoring time that it saw during estimation, while the public file should still carry the raw number.
 
 ### Real and nominal values
 
