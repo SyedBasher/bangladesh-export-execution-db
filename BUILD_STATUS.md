@@ -389,3 +389,11 @@ reports differ only in calibration intercepts at the 15th decimal (`logs/phase5/
 "BEOED v0.3.0", target `8aa65bd`, 18 assets, notes from `release_notes/v0.3.0.md` with the
 licence marked pending legal confirmation. Not published. The tag is created only when the
 draft is published. Merge to `main` and the hand-run on `main` remain to be done after it is.
+
+**Licence settled (2026-12-11, owner's decision).** CC BY 4.0 as recorded, with the
+EPB-derived firm registry seed excluded. "Pending legal confirmation" removed from
+`LICENSING_DECISIONS.md` (status now "settled by the owner on 2026-12-11"), the extract's
+`LICENCE.md`, `release_notes/v0.3.0.md`, `README.md` and `CHANGELOG.md`. Earlier entries in
+this log keep the wording they had at the time. The draft release is rebuilt from the
+updated commit; the first draft (built from `8aa65bd`) is replaced. Not published; no merge
+to `main` until the owner says so.

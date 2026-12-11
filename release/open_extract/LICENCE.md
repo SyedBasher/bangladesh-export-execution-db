@@ -1,7 +1,6 @@
 # Licence
 
-**Status: pending legal confirmation before the first public push.** Recorded in
-`code/LICENSING_DECISIONS.md`.
+Decided 2026-12-11; recorded in `code/LICENSING_DECISIONS.md`.
 
 ## Data and documentation in this extract
 

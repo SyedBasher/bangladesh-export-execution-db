@@ -104,8 +104,8 @@ using any output. Run the pilot with `python scripts/build_tariffs_pilot.py`.
 Source code: MIT (see `LICENSE`). BEOED's own public data outputs and the open analytical
 extract: CC BY 4.0, attributing BEOED and CEPII BACI (Etalab Open Licence 2.0). The
 EPB-derived firm registry seed is excluded from that grant: it is a research demonstration
-whose reuse is subject to EPB's terms. This licence decision is **pending legal
-confirmation before the first public push**; see `LICENSING_DECISIONS.md`. Citation
+whose reuse is subject to EPB's terms. The decision is recorded in
+`LICENSING_DECISIONS.md` (settled 2026-12-11). Citation
 metadata is in `CITATION.cff`.
 
 See `docs/methodology.md`, `docs/data_dictionary.md`, `CHANGELOG.md` and `release_manifest.json` before use. The rendered documentation is at <https://syedbasher.github.io/bangladesh-export-execution-db/>.

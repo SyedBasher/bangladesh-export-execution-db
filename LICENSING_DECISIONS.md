@@ -20,7 +20,8 @@ The proprietary value of BEOED should come primarily from **manufactured diagnos
 
 ## Downstream licence for BEOED's own outputs — decided 2026-12-11
 
-**Status: pending legal confirmation before the first public push.**
+**Status: settled by the owner on 2026-12-11.** It applies to v0.3.0, the first public
+data release, and later releases.
 
 Owner's decision, 2026-12-11:
 
@@ -38,4 +39,5 @@ Owner's decision, 2026-12-11:
 Before this decision the two positions considered were CC BY 4.0 (maximises citation,
 indexing and institutional reuse; permits commercial reuse by others) and CC BY-NC 4.0
 (keeps commercial reuse gated; less well received by open-data aggregators). The decision
-should be confirmed with a lawyer before the first public data release.
+was first recorded as pending legal confirmation; on 2026-12-11 the owner settled it as
+recorded above, with the EPB-derived firm registry seed excluded.

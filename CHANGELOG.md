@@ -20,8 +20,8 @@ built (no documented priors), and the tariff layer stays a pilot outside the rel
   checksums, the QA flag and the version, and creates a draft release with write
   permission in that job only. `build.yml` is retired.
 - Licence: CC BY 4.0 for BEOED's own public outputs and the extract, attributing CEPII
-  BACI; the EPB-derived firm registry seed is excluded from that grant. Pending legal
-  confirmation (`LICENSING_DECISIONS.md`).
+  BACI; the EPB-derived firm registry seed is excluded from that grant. Settled by the
+  owner on 2026-12-11 (`LICENSING_DECISIONS.md`).
 - `release_manifest.json` lists only files that exist, with size and SHA-256, and carries
   the version from `pyproject.toml`. `run_local_build.py` reports the value-capture stage
   as skipped, not failed, when there are no priors.
