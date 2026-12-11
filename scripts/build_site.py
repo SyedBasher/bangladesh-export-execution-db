@@ -49,6 +49,7 @@ MANGROVE_URL = "https://www.mangroveintel.com/"
 REPO_URL = "https://github.com/SyedBasher/bangladesh-export-execution-db"
 RELEASES_URL = REPO_URL + "/releases"
 CONTACT = "info@mangroveintel.com"
+BING_SITE_VERIFICATION = "BD57F69964DA4F7EDF5FB7E5C8319AEC"  # Bing Webmaster Tools; keep it
 RAW_URL = "https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/"
 
 EXAMPLE_PREVIEW = "release/staged/beoed_established_product_market_gaps_preview.csv"
@@ -288,6 +289,7 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}" />
   <meta name="theme-color" content="#F6F8FB" />
+  <meta name="msvalidate.01" content="{BING_SITE_VERIFICATION}" />
   <link rel="canonical" href="{canonical}" />
   <link rel="alternate" hreflang="en" href="{en_url}" />
   <link rel="alternate" hreflang="bn" href="{bn_url}" />
