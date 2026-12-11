@@ -1,47 +1,276 @@
 {
-  "built_utc": "2026-09-03T04:51:43.151108+00:00",
+  "built_utc": "2026-12-11T01:36:09.277400+00:00",
   "baci_release": "202601",
   "hs_revision": "HS2012",
+  "beoed_schema_version": "v0.1.3",
+  "release_status": "QA build; not a public opportunity ranking",
   "files": {
     "public_latest": {
       "path": "data/public/beoed_public_latest.parquet",
-      "exists": false,
-      "bytes": null
+      "bytes": 12940620,
+      "sha256": "18d8b41181cd7c769d3192ac9681a500c408b894f59947d9cc7030fd02b3dedb"
+    },
+    "public_screening_v02": {
+      "path": "data/public/beoed_public_screening_v02.parquet",
+      "bytes": 15363137,
+      "sha256": "e5f693852c14bf5477635a9ce7bca37ec5268e1bd0d4c84d0813ff66c9cc4269"
+    },
+    "public_screening_v02_csv": {
+      "path": "data/public/beoed_public_screening_v02.csv.gz",
+      "bytes": 35768438,
+      "sha256": "762f7c55608921e04ad47999eba441046e4533fbc89242444253f6605a65d9c6"
+    },
+    "public_screening_v02_stata": {
+      "path": "data/public/beoed_public_screening_v02.dta",
+      "bytes": 132245915,
+      "sha256": "18b1821061433f39be2a4d8cc9feaa7ca82116168291fb01a633e27ee34153d6"
+    },
+    "public_sample": {
+      "path": "data/public/beoed_public_screening_v02_sample.csv",
+      "bytes": 3705796,
+      "sha256": "c759dd5080171270e448ffcf3c3e5a91b14e08a5cbe5cf0f38bc8fbe26980508"
+    },
+    "sample_established_gaps": {
+      "path": "data/public/beoed_established_product_market_gaps_sample.csv",
+      "bytes": 759692,
+      "sha256": "aec727a469227762c52d7a25a0e2d820308d0314239b47c2c059f8a475004ed3"
+    },
+    "sample_emerging_products": {
+      "path": "data/public/beoed_emerging_products_sample.csv",
+      "bytes": 750320,
+      "sha256": "3b2d681ebf0cb43022e31bc5c273ea21aeb9b105e8b922e054665c52681598cf"
+    },
+    "sample_adjacent_manufacturing": {
+      "path": "data/public/beoed_adjacent_manufacturing_sample.csv",
+      "bytes": 740824,
+      "sha256": "1a916d9b1ff1bfdc9e864b37520fd8b772876752bb7fde601094549e759aa1c9"
+    },
+    "sample_recent_export_signals": {
+      "path": "data/public/beoed_recent_export_signals_sample.csv",
+      "bytes": 303421,
+      "sha256": "9cbbe0758c77e8842a9504203a3ba5a59cfd0d6c18476f4b6fdf8859e51d5afe"
+    },
+    "sample_process_industry_validation": {
+      "path": "data/public/beoed_process_industry_validation_sample.csv",
+      "bytes": 677920,
+      "sha256": "fee839970f7590f4561268372013ce9b03a7b50c5eabbdacfe50a83cb2f6e2ad"
     },
     "public_csv": {
       "path": "data/public/beoed_public_latest.csv.gz",
-      "exists": false,
-      "bytes": null
+      "bytes": 24849139,
+      "sha256": "93e5782766ae6e8c7c231aaf33e3300452b78d36c1d1b96109c27782b02a66dc"
     },
     "public_stata": {
       "path": "data/public/beoed_public_latest.dta",
-      "exists": false,
-      "bytes": null
+      "bytes": 83424015,
+      "sha256": "26d75c65be2a3799af13b05a805cd28da4bd92011e4c91dd0c469c27282ed35c"
     },
     "public_duckdb": {
       "path": "data/public/beoed_public.duckdb",
-      "exists": false,
-      "bytes": null
+      "bytes": 51654656,
+      "sha256": "c4dac87dcaeb82a296db559dd422c0392f847957c29c10fa430bb865beb8d5d9"
     },
     "firm_registry": {
       "path": "data/public/firm_registry/firm_registry_seed.csv",
-      "exists": true,
-      "bytes": 14361
+      "bytes": 14865,
+      "sha256": "67e174efc76ccd732370b96252382adf7f291664c82c9fb739c4155bc309ab41"
     },
     "firm_product_links": {
       "path": "data/public/firm_registry/firm_product_links_seed.csv",
-      "exists": true,
-      "bytes": 12663
+      "bytes": 12768,
+      "sha256": "4fcdc12e8879e2194b6f111426f31d72da3836a0c5b08f9d405630a4007b5d57"
     },
     "complexity": {
       "path": "data/derived/v02/product_space_latest.parquet",
-      "exists": false,
-      "bytes": null
+      "bytes": 345108,
+      "sha256": "4317c144c47b8e184239d8046304c94ec31a1ab5a5caa1bb2ca952d51fff42f5"
+    },
+    "eci": {
+      "path": "data/derived/v02/eci_latest.parquet",
+      "bytes": 8601,
+      "sha256": "e98f001d1aa8b3493a9158fce12eb7be8bcfb4b6520888b3c0f74c7e8b77078b"
     },
     "validation": {
       "path": "models/validation_report.json",
-      "exists": false,
-      "bytes": null
+      "bytes": 27411,
+      "sha256": "91f0f068e999d666304cafe1044e5f7764a880e73d239b269508090518bc1229"
+    },
+    "qa": {
+      "path": "models/qa_report.json",
+      "bytes": 33914,
+      "sha256": "cdeb2f6c8f32395f44fc4a34051902a7f23ce2c685cc4cc515de179154647c4d"
+    }
+  },
+  "qa_pass": true,
+  "qa_summary": {
+    "critical_failures": [],
+    "warnings": [
+      "persistence_probability_3y calibration intercept 0.63 indicates material level miscalibration"
+    ],
+    "public_summary": {
+      "row_count": 171260,
+      "years": [
+        2024
+      ],
+      "hs6_count": 4914,
+      "destination_count": 222,
+      "duplicate_key_rows": 0,
+      "iso3_missing_rate": 0.0,
+      "iso3_invalid_count": 0,
+      "iso3_missing_destinations": [],
+      "destination_name_missing_rate": 0.0,
+      "product_name_missing_rate": 0.0,
+      "mojibake_row_cells": 0,
+      "share_identity_max_abs_error": 0.0,
+      "zero_bd_export_share": 0.8769356533925027,
+      "screening_bd_exports_usd": 57767732449.0,
+      "market_growth_status_counts": {
+        "stable_base": 167443,
+        "small_base": 3584,
+        "missing_base": 233
+      },
+      "attractiveness_weight_sensitivity": {
+        "status": "ok",
+        "baseline_weights": [
+          0.5,
+          0.3,
+          0.2
+        ],
+        "top_n": 5000,
+        "alternatives": {
+          "equal": {
+            "weights": [
+              0.3333333333333333,
+              0.3333333333333333,
+              0.3333333333333333
+            ],
+            "spearman_vs_baseline": 0.9458991507943251,
+            "top_n_overlap": 0.791
+          },
+          "size_heavy": {
+            "weights": [
+              0.7,
+              0.2,
+              0.1
+            ],
+            "spearman_vs_baseline": 0.9622925378248742,
+            "top_n_overlap": 0.764
+          },
+          "growth_heavy": {
+            "weights": [
+              0.3,
+              0.5,
+              0.2
+            ],
+            "spearman_vs_baseline": 0.890688517907985,
+            "top_n_overlap": 0.6986
+          },
+          "openness_heavy": {
+            "weights": [
+              0.35,
+              0.2,
+              0.45
+            ],
+            "spearman_vs_baseline": 0.8744067326906391,
+            "top_n_overlap": 0.641
+          },
+          "size_only": {
+            "weights": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "spearman_vs_baseline": 0.8568069055140055,
+            "top_n_overlap": 0.315
+          }
+        },
+        "min_spearman": 0.8568069055140055,
+        "components_source": "private_snapshot"
+      },
+      "all_bd_exports_usd": 58805070844.0,
+      "screening_export_coverage": 0.9823597118392752
+    },
+    "v02_summary": {
+      "row_count": 171260,
+      "pci_coverage": 1.0,
+      "density_bd_coverage": 1.0,
+      "rca_bd_coverage": 1.0,
+      "screening_class_counts": {
+        "exploratory": 127420,
+        "adjacent_downstream_manufacturing_requires_validation": 12021,
+        "latent_endowment_recycling_or_other_requires_validation": 8829,
+        "emerging_product_market_gap": 7764,
+        "established_product_market_gap": 6784,
+        "existing_strength_destination": 4958,
+        "adjacent_process_industry_requires_validation": 2630,
+        "excluded_regulated_product": 418,
+        "recent_export_signal_requires_validation": 418,
+        "rca_signal_requires_validation": 18
+      },
+      "capability_status_counts": {
+        "distant_or_unobserved": 120943,
+        "latent_adjacent": 16737,
+        "emerging_observed": 14705,
+        "established_rca": 11761,
+        "adjacent_observed": 7114
+      },
+      "capability_evidence_counts": {
+        "minimal_or_none": 122109,
+        "persistent_large": 23025,
+        "persistent_small": 20402,
+        "recent_small": 5300,
+        "recent_large": 424
+      },
+      "feasibility_archetype_counts": {
+        "downstream_manufacturing": 117500,
+        "agri_food_endowment_or_processing": 24568,
+        "process_capital_intensive": 24346,
+        "recycling_scrap": 1729,
+        "other_or_endowment_dependent": 1365,
+        "advanced_technology_requires_validation": 1334,
+        "regulated_excluded": 418
+      },
+      "import_dominance_rows": 51784,
+      "complexity_upgrade_rows": 2233,
+      "undocumented_category_values": {
+        "screening_class": [],
+        "capability_status": [],
+        "capability_evidence_status": [],
+        "feasibility_archetype": []
+      }
+    },
+    "duckdb_summary": {
+      "exists": true,
+      "public_latest_rows": 171260,
+      "physical_table": true,
+      "view_count": 0,
+      "v02_physical_table": true
+    },
+    "model_quality_summary": {
+      "entry_probability_3y": {
+        "auc": 0.9209420557542796,
+        "pr_auc": 0.22385432124803548,
+        "brier_skill": 0.13200129584804654,
+        "top_5pct_lift": 13.205334217689895,
+        "calibration_intercept": 0.3997350726060563,
+        "calibration_slope": 1.1212281151520678,
+        "ece_10bin": 0.0021454492917047296,
+        "pair_blocked_auc": 0.9062869870865482,
+        "pair_blocked_pr_auc": 0.21465105976521348,
+        "temporal_minus_pair_blocked_auc": 0.014655068667731364
+      },
+      "persistence_probability_3y": {
+        "auc": 0.6952500208698555,
+        "pr_auc": 0.6399332989981324,
+        "brier_skill": 0.04706667946979037,
+        "top_5pct_lift": 1.320964749536178,
+        "calibration_intercept": 0.633624911712508,
+        "calibration_slope": 1.0420335930344675,
+        "ece_10bin": 0.133082648215613,
+        "pair_blocked_auc": 0.6900991044154402,
+        "pair_blocked_pr_auc": 0.5968501903768468,
+        "temporal_minus_pair_blocked_auc": 0.005150916454415344
+      }
     }
   }
 }

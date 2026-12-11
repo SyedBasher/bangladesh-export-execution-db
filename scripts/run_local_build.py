@@ -46,6 +46,20 @@ STAGES: list[tuple[str, list[str], bool]] = [
 MIN_FREE_GB = 8.0
 
 
+def skip_reason(name: str, root: Path = ROOT) -> str | None:
+    """Why an optional stage should not run at all, or None if it should.
+
+    v0.4 needs documented value-capture priors. Without them the stage has nothing to do,
+    and running it only to record "FAILED" misstates what happened.
+    """
+    if name == "v04":
+        priors = root / "data" / "external" / "value_capture_priors.csv"
+        if not priors.is_file() or priors.stat().st_size == 0:
+            return ("no data/external/value_capture_priors.csv; v0.4 needs documented "
+                    "priors (optional stage)")
+    return None
+
+
 def _env_header() -> str:
     free_gb = shutil.disk_usage(ROOT).free / 1024**3
     lines = [
@@ -169,6 +183,13 @@ def main() -> int:
     with log_path.open("w", encoding="utf-8") as log:
         log.write(header + "\n")
         for name, cmd, required in stages:
+            reason = skip_reason(name)
+            if reason:
+                line = f"[{name}] skipped: {reason}"
+                print(line, flush=True)
+                log.write(line + "\n")
+                timings.append((name, 0.0, None))
+                continue
             ok, elapsed = _run(name, cmd, log)
             timings.append((name, elapsed, ok))
             if not ok:
@@ -179,7 +200,8 @@ def main() -> int:
 
         summary = ["", "=" * 72, "summary", "=" * 72]
         for name, elapsed, ok in timings:
-            summary.append(f"  {name:<10} {'ok    ' if ok else 'FAILED'} {elapsed / 60:6.1f} min")
+            label = "skipped" if ok is None else ("ok    " if ok else "FAILED")
+            summary.append(f"  {name:<10} {label:<7} {elapsed / 60:6.1f} min")
         if failed:
             summary += [
                 "",

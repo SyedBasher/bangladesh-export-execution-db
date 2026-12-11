@@ -302,3 +302,23 @@ correspondence table every row is dropped as `hs_revision_mismatch`. (2) The cac
 preferential rate, so the engine resolves no BGD applicable rate and the gate will compare
 zero rows whatever benchmark is supplied. The layer stays pilot and unreconciled.
 
+
+**Owner's decision (2026-12-11).** The tariff layer stays `pilot_unreconciled` for this
+release and does not hold up Phase 5. The next-round proposal (MFN reconciliation against the
+annual CN regulations, a partner-050 test, scheme rules as a separate legal-entitlement value
+class, UNSD correspondence) is `proposals/tariff_next_round.md`. Not implemented.
+
+| Date | What | Why | Test |
+|---|---|---|---|
+| 2026-12-11 | `fetch.py`: no contact address in code. The User-Agent is `BEOED tariff engine (research)`, plus `; contact ...` only when the environment variable `BEOED_CONTACT` is set. | Owner's decision: a personal address was hard-coded and sent with every request. | `test_user_agent_carries_no_contact_unless_one_is_set` |
+| 2026-12-11 | `run_local_build.py`: the v0.4 stage is reported `skipped` (with the reason) when `data/external/value_capture_priors.csv` is absent, instead of being run and reported `FAILED`. | It misstated what happened; `full_build.yml` already skipped it. | `test_v04_is_skipped_not_failed_without_priors` |
+| 2026-12-11 | `write_manifest.py`: lists only files that exist, each with size and SHA-256; adds the screening table's `.csv.gz` and `.dta`. Schema label and release status left unchanged pending the owner's version decision. | The manifest listed files that do not exist and recorded no hashes, while the build summary said it did. | `test_manifest_lists_only_existing_files_with_their_hashes` |
+
+**Snapshot repair run** (`logs/build_20261211T011755Z.log`, `--from core`): core ok (16.4 min), v02 ok, v03 ok, v04
+skipped for lack of priors (reported FAILED by the old runner in this run), QA pass with one
+warning (persistence calibration intercept 0.63), manifest ok. Every headline figure equals
+the third-round run. `product_market_latest.parquet` (171,260 rows) now carries
+`entry_probability_3y`, `persistence_probability_3y`, `durable_entry_score` (164,356
+non-missing) and `durable_entry_score_basis`. The 6,904 missing rows are all pairs already
+at or above the entry threshold. Public/private boundary re-checked on the rewritten public
+files: no private columns. Tests: 178 passed.

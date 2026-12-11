@@ -259,3 +259,14 @@ def test_parser_reads_attributes_attached_to_each_observation():
     assert by_year.loc[2018, "rate_ad_valorem_pct"] == pytest.approx(12.0)
     assert by_year.loc[2018, "rate_measure"] == "SimpleAverage"
     assert by_year["tariff_lines_total"].notna().all()
+
+
+# ------------------------------- 8. no personal contact address in the request headers
+
+
+def test_user_agent_carries_no_contact_unless_one_is_set(tmp_path, monkeypatch):
+    monkeypatch.delenv("BEOED_CONTACT", raising=False)
+    ua = CachingFetcher(cache_dir=tmp_path).user_agent
+    assert "@" not in ua and "contact" not in ua.lower()
+    monkeypatch.setenv("BEOED_CONTACT", "team@example.org")
+    assert "team@example.org" in CachingFetcher(cache_dir=tmp_path).user_agent

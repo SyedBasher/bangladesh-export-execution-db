@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import json, datetime
+import datetime
+import hashlib
+import json
 ROOT=Path(__file__).resolve().parents[1]
 paths={
  'public_latest':'data/public/beoed_public_latest.parquet',
  'public_screening_v02':'data/public/beoed_public_screening_v02.parquet',
+ 'public_screening_v02_csv':'data/public/beoed_public_screening_v02.csv.gz',
+ 'public_screening_v02_stata':'data/public/beoed_public_screening_v02.dta',
  'public_sample':'data/public/beoed_public_screening_v02_sample.csv',
  'sample_established_gaps':'data/public/beoed_established_product_market_gaps_sample.csv',
  'sample_emerging_products':'data/public/beoed_emerging_products_sample.csv',
@@ -22,27 +26,45 @@ paths={
  'validation':'models/validation_report.json',
  'qa':'models/qa_report.json',
 }
-manifest={
- 'built_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
- 'baci_release':'202601',
- 'hs_revision':'HS2012',
- 'beoed_schema_version':'v0.1.3',
- 'release_status':'QA build; not a public opportunity ranking',
- 'files':{},
-}
-for k,rel in paths.items():
- p=ROOT/rel
- manifest['files'][k]={'path':rel,'exists':p.exists(),'bytes':p.stat().st_size if p.exists() else None}
-qa=ROOT/'models/qa_report.json'
-if qa.exists():
- q=json.loads(qa.read_text(encoding='utf-8'))
- manifest['qa_pass']=q.get('qa_pass')
- manifest['qa_summary']={
-     'critical_failures':q.get('critical_failures',[]),
-     'warnings':q.get('warnings',[]),
-     'public_summary':q.get('public_summary'),
-     'v02_summary':q.get('v02_summary'),
-     'duckdb_summary':q.get('duckdb_summary'),
-     'model_quality_summary':q.get('model_quality_summary'),
- }
-(ROOT/'release_manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def build_manifest(root: Path = ROOT) -> dict:
+    """Only files that exist are listed, each with its size and SHA-256."""
+    manifest = {
+        'built_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'baci_release': '202601',
+        'hs_revision': 'HS2012',
+        'beoed_schema_version': 'v0.1.3',
+        'release_status': 'QA build; not a public opportunity ranking',
+        'files': {},
+    }
+    for k, rel in paths.items():
+        p = root / rel
+        if p.is_file():
+            manifest['files'][k] = {'path': rel, 'bytes': p.stat().st_size, 'sha256': _sha256(p)}
+    qa = root / 'models/qa_report.json'
+    if qa.exists():
+        q = json.loads(qa.read_text(encoding='utf-8'))
+        manifest['qa_pass'] = q.get('qa_pass')
+        manifest['qa_summary'] = {
+            'critical_failures': q.get('critical_failures', []),
+            'warnings': q.get('warnings', []),
+            'public_summary': q.get('public_summary'),
+            'v02_summary': q.get('v02_summary'),
+            'duckdb_summary': q.get('duckdb_summary'),
+            'model_quality_summary': q.get('model_quality_summary'),
+        }
+    return manifest
+
+
+if __name__ == '__main__':
+    (ROOT / 'release_manifest.json').write_text(json.dumps(build_manifest(ROOT), indent=2),
+                                                encoding='utf-8')

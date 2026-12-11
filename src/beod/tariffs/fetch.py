@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -79,12 +80,17 @@ class CachingFetcher:
     cache_dir: Path
     delay_seconds: float = 1.0
     timeout: int = 120
-    user_agent: str = "BEOED tariff engine (research; contact syed.basher@gmail.com)"
+    # No contact address is built in. Set BEOED_CONTACT to add one to the request header.
+    user_agent: str | None = None
     session_factory: Callable[[], object] | None = None
     manifest_name: str = "manifest.json"
     _sleep: Callable[[float], None] = field(default=time.sleep, repr=False)
 
     def __post_init__(self):
+        if self.user_agent is None:
+            contact = os.environ.get("BEOED_CONTACT", "").strip()
+            self.user_agent = ("BEOED tariff engine (research"
+                               + (f"; contact {contact}" if contact else "") + ")")
         self.cache_dir = Path(self.cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
