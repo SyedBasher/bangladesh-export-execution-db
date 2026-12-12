@@ -572,9 +572,16 @@ def research_page(t: Text, f: dict) -> str:
         "publisher": {"@type": "Organization", "name": "Mangrove Intelligence", "url": MANGROVE_URL},
         "isBasedOn": [
             {"@type": "Dataset", "name": f'CEPII BACI {f["baci_release"]} ({f["hs_revision"]})',
-             "url": "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"},
+             "description": ("Bilateral trade flows by exporter, importer and 6-digit Harmonized System product, "
+                             "reconciled by CEPII from UN Comtrade reports."),
+             "url": "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37",
+             "creator": {"@type": "Organization", "name": "CEPII", "url": "https://www.cepii.fr/"},
+             "license": "https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf"},
             {"@type": "Dataset", "name": "Bangladesh Export Promotion Bureau Exporter Database",
-             "url": "https://edb.epb.gov.bd/"}],
+             "description": "Registry of Bangladeshi exporting firms and the products they export, maintained by the Export Promotion Bureau.",
+             "url": "https://edb.epb.gov.bd/",
+             "creator": {"@type": "GovernmentOrganization", "name": "Export Promotion Bureau, Bangladesh",
+                         "url": "https://epb.gov.bd/"}}],
     }
     extra = ('  <script type="application/ld+json">\n' + json.dumps(jsonld, indent=2, ensure_ascii=False)
              + "\n  </script>\n")
