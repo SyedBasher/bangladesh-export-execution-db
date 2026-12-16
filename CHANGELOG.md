@@ -1,5 +1,16 @@
 # Changelog
 
+## Website review, brief 10 (16 December 2026, branch `site-review-2026-12`, not yet published)
+
+Site only: no data, model or release file changed. `data/public` passes the private-column check in `scripts/stage_release.py`; the test suite passes (196).
+
+- **Analytics (A1):** `scripts/build_site.py` puts the shared Tag Manager container (GTM-THQ56J67) in every page and in the documentation layout. Cloudflare Web Analytics is not added: it needs a site token from the owner.
+- **404 page (A2):** `docs/404.html` from the shared template in Roptani's colours, written by `build_site.py`; links and assets are absolute so it works at any depth.
+- **Header (A3):** "Roptani" / "রপ্তানি" beside the badge, then "A Mangrove Intelligence product" (Bangla: "ম্যানগ্রোভ ইন্টেলিজেন্সের একটি সেবা") linking to the corporate site.
+- **Footer (A4, B1):** the version and BACI stamp are gone; the shared product list and a Privacy link are added; Research, Methodology, GitHub and e-mail links kept. `methodology.md` now opens its data section with "Trade data: CEPII BACI, January 2026 release, covering 2012 to 2024 (HS 2012 product codes)."
+- **Asterisk (A5, check):** the footnote exists but on the research page (`#validation-notes`); not changed pending the owner's choice.
+- **Privacy notice (B2):** `privacy.html` and `bn/privacy.html` from the shared drafts, dated 16 December 2026, text held in `_data/en.yml` and `_data/bn.yml`; both in the sitemap. Awaiting owner approval.
+
 ## v0.3.0 — first production build on BACI 202601 (not yet published)
 
 The first release built end to end on CEPII BACI 202601 (HS2012, 2012-2024). The four

@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -55,6 +56,27 @@ RAW_URL = "https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execut
 EXAMPLE_PREVIEW = "release/staged/beoed_established_product_market_gaps_preview.csv"
 EXAMPLE_CLASS = "established_product_market_gap"
 FULL_TABLE = "data/public/beoed_public_screening_v02.parquet"
+
+# Shared Tag Manager container for Mangrove Intelligence sites. GitHub Pages cannot add it at the
+# edge, so the standard snippet goes into every page.
+GTM_ID = "GTM-THQ56J67"
+GTM_HEAD = ("  <!-- Google Tag Manager -->\n  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':"
+            "new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),"
+            "dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;"
+            f"f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{GTM_ID}');</script>\n")
+GTM_BODY = (f'  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}" height="0" width="0" '
+            'style="display:none;visibility:hidden"></iframe></noscript>\n')
+
+# Shared product list (C:\\Mangrove\\Sites\\_shared\\footer_links.md), Lookout first, Roptani left out.
+PRODUCTS = [
+    ("Lookout", "লুকআউট (Lookout)", "https://lookoutbd.com/"),
+    ("Graduate Navigator", "গ্র্যাজুয়েট নেভিগেটর", "https://graduate.mangroveintel.com/"),
+    ("Financial Literacy", "আর্থিক সাক্ষরতা", "https://finlit.mangroveintel.com/"),
+    ("Jachai", "যাচাই", "https://jachai.mangroveintel.com/"),
+    ("Forecast Lab", "ফোরকাস্ট ল্যাব (অর্থনীতির পূর্বাভাস)", "https://forecast.mangroveintel.com/"),
+    ("Stress Index", "অর্থনৈতিক চাপ সূচক", "https://stressindex.mangroveintel.com/"),
+    ("Amdani", "আমদানি", "https://amdani.mangroveintel.com/"),
+]
 
 BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
@@ -234,14 +256,15 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
             f'<a lang="en" hreflang="en" href="{en_href or "#top"}"{cur if t.lang == "en" else ""}>EN</a>'
             f'<span aria-hidden="true">|</span>'
             f'<a lang="bn" hreflang="bn" href="{bn_href or "#top"}"{cur if t.lang == "bn" else ""}>বাংলা</a></div>')
-    return f"""  <a class="skip-link" href="#top">{esc(t.get("nav.skip"))}</a>
+    return GTM_BODY + f"""  <a class="skip-link" href="#top">{esc(t.get("nav.skip"))}</a>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <a class="brand-home" href="{home}" aria-label="{esc(t.get("nav.home_label"))}">
           <img class="brand-badge" src="{root}assets/logo/roptani-badge-256.png" width="56" height="56" alt="" />
+          <span class="brand-name">{esc(t.get("nav.brand"))}</span>
         </a>
-        <a class="brand-by" href="{MANGROVE_URL}">{esc(t.get("nav.by"))}</a>
+        <a class="brand-by" href="{MANGROVE_URL}">{esc(t.get("footer.product"))}</a>
       </div>
       <nav aria-label="{esc(t.get("nav.primary_label"))}">{nav}</nav>
       {lang}
@@ -255,19 +278,22 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
 
 
 def footer(t: Text, f: dict, root: str, home: str) -> str:
+    products = " · ".join(f'<a href="{url}">{esc(en if t.lang == "en" else bn)}</a>' for en, bn, url in PRODUCTS)
     return f"""  <footer>
     <div class="shell footer-grid">
       <div>
         <p class="footer-brand"><strong>{esc(t.get("nav.brand"))}</strong> · <a href="{MANGROVE_URL}">{esc(t.get("footer.product"))}</a></p>
         <p>{esc(t.get("footer.beoed_line"))}</p>
+        <p>{esc(t.get("footer.independent"))}</p>
       </div>
       <div>
-        <p class="build-stamp">{esc(f["version"])} · BACI {esc(f["baci_release"])}</p>
-        <p>{esc(t.get("footer.independent"))}</p>
+        <p class="footer-head">{esc(t.get("footer.products_title"))}</p>
+        <p class="footer-products">{products}</p>
       </div>
       <div class="footer-links">
         <a href="research.html">{esc(t.get("nav.research"))}</a>
         <a href="{root}methodology.html">{esc(t.get("footer.methodology"))}</a>
+        <a href="privacy.html">{esc(t.get("footer.privacy"))}</a>
         <a href="{REPO_URL}">GitHub</a>
         <a href="mailto:{CONTACT}">{CONTACT}</a>
       </div>
@@ -277,8 +303,9 @@ def footer(t: Text, f: dict, root: str, home: str) -> str:
 
 
 def head(t: Text, root: str, title: str, description: str, page: str, extra: str = "") -> str:
-    """page: 'index' or 'research'. Canonical and hreflang links use the custom domain."""
-    path = "" if page == "index" else "research.html"
+    """page: 'index', 'research' or a file name such as 'privacy.html'. Canonical and hreflang
+    links use the custom domain."""
+    path = {"index": "", "research": "research.html"}.get(page, page)
     en_url, bn_url = SITE_URL + path, SITE_URL + "bn/" + path
     canonical = en_url if t.lang == "en" else bn_url
     return f"""<!doctype html>
@@ -286,7 +313,7 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>{esc(title)}</title>
+{GTM_HEAD}  <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}" />
   <meta name="theme-color" content="#F6F8FB" />
   <meta name="msvalidate.01" content="{BING_SITE_VERIFICATION}" />
@@ -722,6 +749,88 @@ def research_page(t: Text, f: dict) -> str:
 """
 
 
+# --------------------------------------------------------------------------- privacy and 404
+
+def _inline(text: str) -> str:
+    """**bold**, `code` and the contact address in privacy text, after escaping."""
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc(text))
+    out = re.sub(r"`(.+?)`", r"<code>\1</code>", out)
+    return out.replace(CONTACT, f'<a href="mailto:{CONTACT}">{CONTACT}</a>')
+
+
+def privacy_page(t: Text, f: dict) -> str:
+    root = "" if t.lang == "en" else "../"
+    other = "bn/privacy.html" if t.lang == "en" else "../privacy.html"
+    pv = t.get("privacy")
+    body = [f'      <h1>{esc(pv["h1"])}</h1>', f'      <p class="doc-updated">{esc(pv["updated"])}</p>',
+            f'      <p>{_inline(pv["intro"])}</p>']
+    for sec in pv["sections"]:
+        body.append(f'      <h2>{esc(sec["h"])}</h2>')
+        body.extend(f"      <p>{_inline(x)}</p>" for x in sec["paras"])
+    return head(t, root, t.get("meta.privacy_title"), t.get("meta.privacy_description"), "privacy.html") + f"""<body>
+{header(t, root, "./", other, False)}
+  <main class="doc-page" id="top">
+{chr(10).join(body)}
+  </main>
+
+{footer(t, f, root, "./")}</body>
+</html>
+"""
+
+
+def not_found_page() -> str:
+    """docs/404.html, from the shared template in Roptani's colours. GitHub Pages serves it for
+    any missing address, at any depth, so every link and asset is absolute."""
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Page not found · পাতাটি পাওয়া যায়নি</title>
+<link rel="icon" href="/assets/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+""" + FONTS.replace("\n  ", "\n") + """
+<style>
+  :root { --ink:#13365F; --muted:#4f6474; --accent:#0F5A43; --bg:#F6F8FB; --line:#dde3e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:var(--bg); color:var(--ink);
+         font:17px/1.6 "Sora", system-ui, -apple-system, "Segoe UI", "Noto Serif Bengali", sans-serif; }
+  main { max-width:560px; padding:40px 24px; }
+  .badge { display:block; width:64px; height:64px; border-radius:14px; margin:0 0 22px; }
+  h1 { font-family:"Fraunces", Georgia, serif; font-weight:600; font-size:1.6rem; line-height:1.3; margin:0 0 .4rem; }
+  .bn h1 { font-family:"Noto Serif Bengali", serif; }
+  p { color:var(--muted); margin:0 0 1rem; }
+  .bn { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--line); }
+  a.btn { display:inline-block; min-height:44px; padding:10px 18px; margin:6px 8px 0 0;
+          border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; }
+  a.alt { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .contact { font-size:.95rem; margin-top:1.5rem; }
+  .contact a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <img class="badge" src="/assets/logo/roptani-badge-256.png" width="64" height="64" alt="Roptani" />
+  <h1>This page does not exist</h1>
+  <p>The address may be mistyped, or the page may have moved.</p>
+  <a class="btn" href="/">Go to Roptani</a>
+  <a class="btn alt" href="https://www.mangroveintel.com/#products">All Mangrove products</a>
+
+  <div class="bn" lang="bn">
+    <h1>পাতাটি পাওয়া যায়নি</h1>
+    <p>ঠিকানাটি হয়তো ভুল লেখা হয়েছে, অথবা পাতাটি সরানো হয়েছে।</p>
+    <a class="btn" href="/bn/">রপ্তানির প্রথম পাতায় যান</a>
+  </div>
+
+  <p class="contact"><a href="mailto:info@mangroveintel.com">info@mangroveintel.com</a> · <a href="https://www.mangroveintel.com/">Mangrove Intelligence</a></p>
+</main>
+</body>
+</html>
+"""
+
+
 # --------------------------------------------------------------------------- docs layout
 
 def docs_layout(f: dict) -> str:
@@ -767,7 +876,7 @@ def doc_pages() -> list[str]:
 
 
 def sitemap() -> str:
-    pairs = [("", "bn/", "1.0"), ("research.html", "bn/research.html", "0.8")]
+    pairs = [("", "bn/", "1.0"), ("research.html", "bn/research.html", "0.8"), ("privacy.html", "bn/privacy.html", "0.2")]
     rows = []
     for en, bn, prio in pairs:
         alt = (f'    <xhtml:link rel="alternate" hreflang="en" href="{SITE_URL}{en}"/>\n'
@@ -841,6 +950,9 @@ def main() -> None:
     write(DOCS / "bn/index.html", homepage(bn, facts))
     write(DOCS / "research.html", research_page(en, facts))
     write(DOCS / "bn/research.html", research_page(bn, facts))
+    write(DOCS / "privacy.html", privacy_page(en, facts))
+    write(DOCS / "bn/privacy.html", privacy_page(bn, facts))
+    write(DOCS / "404.html", not_found_page())
     write(DOCS / "_layouts/default.html", docs_layout(facts))
     write(DOCS / "sitemap.xml", sitemap())
     write(DOCS / "robots.txt", robots())

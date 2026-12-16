@@ -9,6 +9,8 @@ meta:
   research_description: "How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation."
   logo_alt: "Roptani logo"
   social_alt: "Roptani: where Bangladesh's exports can grow next"
+  privacy_title: "Privacy notice | Roptani"
+  privacy_description: "How Roptani handles visit statistics and personal information."
 
 nav:
   skip: "Skip to content"
@@ -118,6 +120,8 @@ footer:
   independent: "Independent analysis, not an official government database."
   methodology: "Methodology"
   mangrove: "Mangrove Intelligence"
+  products_title: "Products from Mangrove Intelligence"
+  privacy: "Privacy"
 
 research:
   h1: "Research and method"
@@ -126,3 +130,29 @@ research:
     - "For each product and market it holds three kinds of evidence: the size and growth of the market, how Bangladesh has entered and stayed in markets before, and signs that Bangladesh can make the product. The models are tested on data they had not seen, and the results are published below."
     - "Scores are screening aids. They are not causal evidence, guarantees or investment advice."
   english_note: ""
+
+privacy:
+  h1: "Privacy notice"
+  updated: "Last updated: 16 December 2026"
+  intro: "Roptani is run by Mangrove Intelligence, 64-68 Eastern Kamalapur Complex, Room 209, North Kamalapur, Dhaka-1000, Bangladesh. Questions about this notice: info@mangroveintel.com."
+  sections:
+    - h: "What we collect"
+      paras:
+        - "We do not ask for personal information. You can read every page and download the public files without signing in. The search box on the research page works inside your browser: what you type there is not sent to us."
+        - "If you write to us, we use your email address and message to reply."
+    - h: "Visit statistics"
+      paras:
+        - "We count visits to see which pages are useful. We use **Google Analytics**, loaded through Google Tag Manager. It records the pages viewed, the page you came from, your approximate location, and your device and browser type. It sets cookies whose names begin with `_ga`, so that it can tell one visitor from another across Mangrove Intelligence sites."
+        - "We do not use it to find out who you are. You can block Google Analytics in your browser's privacy settings or with Google's opt-out add-on. The site will still work."
+    - h: "Companies that help us run the site"
+      paras:
+        - "**GitHub** hosts the site and the files you download, and records visitors' IP addresses for security. **Google Fonts** supplies the typefaces. When your browser loads a page, these companies receive your network (IP) address, as any website's hosts do."
+    - h: "What we do not do"
+      paras:
+        - "We do not sell personal information, and this site carries no advertising."
+    - h: "Your choices"
+      paras:
+        - "You can ask what we hold about you, or ask us to correct or delete it, by writing to info@mangroveintel.com."
+    - h: "Changes"
+      paras:
+        - "If we change this notice, we will update the date above."
