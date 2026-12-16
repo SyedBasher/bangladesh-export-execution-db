@@ -9,7 +9,7 @@ Site only: no data, model or release file changed. `data/public` passes the priv
 - **Header (A3):** "Roptani" / "রপ্তানি" beside the badge, then "A Mangrove Intelligence product" (Bangla: "ম্যানগ্রোভ ইন্টেলিজেন্সের একটি সেবা") linking to the corporate site.
 - **Footer (A4, B1):** the version and BACI stamp are gone; the shared product list and a Privacy link are added; Research, Methodology, GitHub and e-mail links kept. `methodology.md` now opens its data section with "Trade data: CEPII BACI, January 2026 release, covering 2012 to 2024 (HS 2012 product codes)."
 - **Asterisk (A5, check):** the footnote exists but on the research page (`#validation-notes`); not changed pending the owner's choice.
-- **Privacy notice (B2):** `privacy.html` and `bn/privacy.html` from the shared drafts, dated 16 December 2026, text held in `_data/en.yml` and `_data/bn.yml`; both in the sitemap. Awaiting owner approval.
+- **Privacy notice (B2):** `privacy.html` and `bn/privacy.html` from the shared drafts, dated 16 December 2026, text held in `_data/en.yml` and `_data/bn.yml`; both in the sitemap. Approved by the owner on 16 December 2026.
 
 ## v0.3.0 — first production build on BACI 202601 (not yet published)
 
