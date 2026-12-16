@@ -1,6 +1,6 @@
 # Changelog
 
-## Website review, brief 10 (16 December 2026, branch `site-review-2026-12`, not yet published)
+## Website review, brief 10 (16 December 2026, branch `site-review-2026-12`; merged into `main` through pull request #1 as `2d291e1` and published by GitHub Pages the same day)
 
 Site only: no data, model or release file changed. `data/public` passes the private-column check in `scripts/stage_release.py`; the test suite passes (196).
 
@@ -10,6 +10,8 @@ Site only: no data, model or release file changed. `data/public` passes the priv
 - **Footer (A4, B1):** the version and BACI stamp are gone; the shared product list and a Privacy link are added; Research, Methodology, GitHub and e-mail links kept. `methodology.md` now opens its data section with "Trade data: CEPII BACI, January 2026 release, covering 2012 to 2024 (HS 2012 product codes)."
 - **Asterisk (A5, check):** the footnote exists but on the research page (`#validation-notes`); not changed pending the owner's choice.
 - **Privacy notice (B2):** `privacy.html` and `bn/privacy.html` from the shared drafts, dated 16 December 2026, text held in `_data/en.yml` and `_data/bn.yml`; both in the sitemap. Approved by the owner on 16 December 2026.
+- **After publishing:** `check_sites.py roptani` passes except the HSTS, nosniff and referrer headers, which GitHub Pages cannot set. Live, English and Bangla, 375 px and desktop: no console errors (the wrong-address test returns its 404 as intended), no overflow; one Google Analytics page view per page, `_ga` cookie set.
+- **Waiting for the owner:** a visible note for the asterisk (A5), a Cloudflare Web Analytics token if wanted, and Part C (the base rate behind "12×" is not published anywhere yet).
 
 ## v0.3.0 — first production build on BACI 202601 (not yet published)
 
