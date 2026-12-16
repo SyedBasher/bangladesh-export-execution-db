@@ -20,6 +20,8 @@ A large market can therefore be attractive on the first dimension while remainin
 
 ## 2. Source backbone
 
+Trade data: CEPII BACI, January 2026 release, covering 2012 to 2024 (HS 2012 product codes).
+
 The historical backbone is CEPII BACI 202601, HS2012, 2012–2024. BACI reconciles exporter and importer reports from UN Comtrade and reports value and quantity for positive bilateral HS6 flows. Bangladesh is code 050 in the BACI numeric country coding.
 
 For each year the pipeline derives compact tables for Bangladesh product-destination flows, destination-product market size and supplier structure, Bangladesh product totals/destination breadth, and Bangladesh destination totals. The latest year also retains the global country-product matrix needed for RCA and complexity calculations.

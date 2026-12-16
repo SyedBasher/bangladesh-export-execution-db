@@ -116,6 +116,7 @@ h3 { font-family: var(--sans); font-weight: 600; }
   font-size: 12px; color: #C9D6E0; white-space: nowrap;
 }
 .brand-by:hover { color: #fff; }
+.topbar .brand-name { color: #fff; }
 
 .topbar nav { display: flex; gap: 26px; font-size: 14.5px; color: #E6EEF4; }
 .topbar nav a:hover { color: var(--gold-2); }
@@ -518,6 +519,10 @@ footer a { border-bottom: 1px solid rgba(220, 230, 238, 0.35); width: fit-conten
 footer a:hover { color: #fff; border-color: #fff; }
 footer :focus-visible { outline-color: #fff; }
 .build-stamp { font-family: var(--mono); font-size: 13px; color: var(--gold-2); }
+.footer-head { color: #fff; font-weight: 600; }
+.footer-products a { width: auto; }
+.footer-products { line-height: 1.9; }
+.doc-updated { color: var(--muted, #5b6b66); }
 
 /* ---------- Responsive ---------- */
 
