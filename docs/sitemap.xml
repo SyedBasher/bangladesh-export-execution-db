@@ -43,15 +43,7 @@
     <priority>0.2</priority>
   </url>
   <url>
-    <loc>https://roptani.mangroveintel.com/commercial_boundary.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://roptani.mangroveintel.com/data_dictionary.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://roptani.mangroveintel.com/github_distribution.html</loc>
     <priority>0.5</priority>
   </url>
   <url>
@@ -63,14 +55,6 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://roptani.mangroveintel.com/overview.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://roptani.mangroveintel.com/release_policy.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://roptani.mangroveintel.com/reproducibility.html</loc>
     <priority>0.5</priority>
   </url>
@@ -79,19 +63,7 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://roptani.mangroveintel.com/tariff_engine.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://roptani.mangroveintel.com/tariff_feasibility_audit.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://roptani.mangroveintel.com/user_guide.html</loc>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://roptani.mangroveintel.com/v01_v04_build_notes.html</loc>
     <priority>0.5</priority>
   </url>
 </urlset>

@@ -15,19 +15,12 @@ dataset (https://github.com/SyedBasher/bangladesh-export-execution-db). The site
 
 ## Documentation
 
-- [commercial_boundary.html](https://roptani.mangroveintel.com/commercial_boundary.html)
 - [data_dictionary.html](https://roptani.mangroveintel.com/data_dictionary.html)
-- [github_distribution.html](https://roptani.mangroveintel.com/github_distribution.html)
 - [interpretation.html](https://roptani.mangroveintel.com/interpretation.html)
 - [methodology.html](https://roptani.mangroveintel.com/methodology.html)
-- [overview.html](https://roptani.mangroveintel.com/overview.html)
-- [release_policy.html](https://roptani.mangroveintel.com/release_policy.html)
 - [reproducibility.html](https://roptani.mangroveintel.com/reproducibility.html)
 - [sources_licensing.html](https://roptani.mangroveintel.com/sources_licensing.html)
-- [tariff_engine.html](https://roptani.mangroveintel.com/tariff_engine.html)
-- [tariff_feasibility_audit.html](https://roptani.mangroveintel.com/tariff_feasibility_audit.html)
 - [user_guide.html](https://roptani.mangroveintel.com/user_guide.html)
-- [v01_v04_build_notes.html](https://roptani.mangroveintel.com/v01_v04_build_notes.html)
 
 ## Data
 

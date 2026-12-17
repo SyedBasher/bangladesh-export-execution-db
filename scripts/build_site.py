@@ -200,8 +200,9 @@ def bn_digits(s) -> str:
 
 
 class Text:
-    """Strings for one language. `prose` converts filled-in figures to Bangla digits on
-    Bangla pages; `data` leaves them in Western digits (tables and figures)."""
+    """Strings for one language. Filled-in figures are shown in Bangla digits on Bangla pages, in prose and in
+    tables alike (owner, 17 Dec 2026: "In the Bangla site, numbers should be in Bangla"). HS codes are written
+    outside these helpers and stay in Western digits, as on customs documents."""
 
     def __init__(self, lang: str):
         self.lang = lang
@@ -219,15 +220,19 @@ class Text:
         return esc(self.get(path).format(**vals))
 
     def data(self, path: str, **vals) -> str:
-        return esc(self.get(path).format(**vals))
+        return esc(self.num(self.get(path).format(**vals)))
+
+    def num(self, s) -> str:
+        """Bangla digits on Bangla pages; unchanged on English ones."""
+        return bn_digits(s) if self.lang == "bn" else str(s)
 
 
 def money(t: Text, usd: float) -> str:
-    """USD 1.19 billion / USD 298 million / USD 9.4 million. Western digits (data)."""
+    """USD 1.19 billion / USD 298 million / USD 9.4 million (Bangla digits on Bangla pages)."""
     if usd >= 1e9:
-        return t.get("example.billion").format(x=f"{usd / 1e9:.2f}")
+        return t.num(t.get("example.billion").format(x=f"{usd / 1e9:.2f}"))
     m = usd / 1e6
-    return t.get("example.million").format(x=f"{m:.0f}" if m >= 100 else f"{m:.1f}")
+    return t.num(t.get("example.million").format(x=f"{m:.0f}" if m >= 100 else f"{m:.1f}"))
 
 
 def ci(block: dict, key: str, nd: int) -> str:
@@ -252,10 +257,10 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
            f'<a href="{research}">{esc(t.get("nav.research"))}</a>')
     en_href, bn_href = ("", other_lang_href) if t.lang == "en" else (other_lang_href, "")
     cur = ' aria-current="true"'
+    # owner, 17 Dec 2026: the language switch in Jachai's style, a pill with both names written out
     lang = (f'<div class="lang-switch" role="group" aria-label="{esc(t.get("nav.lang_label"))}">'
-            f'<a lang="en" hreflang="en" href="{en_href or "#top"}"{cur if t.lang == "en" else ""}>EN</a>'
-            f'<span aria-hidden="true">|</span>'
-            f'<a lang="bn" hreflang="bn" href="{bn_href or "#top"}"{cur if t.lang == "bn" else ""}>বাংলা</a></div>')
+            f'<a lang="bn" hreflang="bn" href="{bn_href or "#top"}"{cur if t.lang == "bn" else ""}>বাংলা</a>'
+            f'<a lang="en" hreflang="en" href="{en_href or "#top"}"{cur if t.lang == "en" else ""}>English</a></div>')
     return GTM_BODY + f"""  <a class="skip-link" href="#top">{esc(t.get("nav.skip"))}</a>
   <header class="topbar">
     <div class="topbar-inner">
@@ -432,7 +437,7 @@ def homepage(t: Text, f: dict) -> str:
     sc, pb = f["scale"], f["validation"]["entry_pair_blocked"]
     lift = round(pb["top_5pct_lift"])
     mail = f"mailto:{CONTACT}?subject=Roptani%20enquiry"
-    num = lambda n: f"{n:,}"
+    num = lambda n: t.num(f"{n:,}")
 
     steps = "\n".join(
         f'        <li><span class="step-n">{bn_digits(i) if t.lang == "bn" else i}</span><h3>{esc(s["title"])}</h3>'
@@ -463,12 +468,12 @@ def homepage(t: Text, f: dict) -> str:
       <div><strong>{num(sc["products"])}</strong><span>{esc(t.get("scale.products"))}</span></div>
       <div><strong>{num(sc["markets"])}</strong><span>{esc(t.get("scale.markets"))}</span></div>
       <div><strong>{num(sc["pairs"])}</strong><span>{esc(t.get("scale.pairs"))}</span></div>
-      <div><strong>{f["year_first"]}&ndash;{f["year_last"]}</strong><span>{esc(t.get("scale.years"))}</span></div>
+      <div><strong>{t.num(f["year_first"])}&ndash;{t.num(f["year_last"])}</strong><span>{esc(t.get("scale.years"))}</span></div>
     </section>
 
     <section class="section shell perf" aria-labelledby="perf-title">
       <div class="perf-figure" aria-hidden="true">
-        <strong>{lift}&times;</strong>
+        <strong>{t.num(lift)}&times;</strong>
         <span>{esc(t.get("perf.figure_caption"))}</span>
         <div class="perf-bars">
           <div><i style="width:{100 / lift:.1f}%"></i><em>{esc(t.get("perf.bar_average"))}</em></div>
@@ -516,10 +521,6 @@ def homepage(t: Text, f: dict) -> str:
           <p class="tier-planned">{esc(t.get("access.commissioned.planned"))}</p>
         </article>
       </div>
-      <div class="contact-band">
-        <p>{esc(t.get("access.contact_text"))}</p>
-        <a class="primary-button" href="{mail}">{esc(t.get("access.contact_button"))}</a>
-      </div>
     </section>
   </main>
 
@@ -530,24 +531,23 @@ def homepage(t: Text, f: dict) -> str:
 
 # --------------------------------------------------------------------------- research page
 
-def validation_table(f: dict) -> str:
-    v = f["validation"]
+def validation_table(t: Text, f: dict) -> str:
+    v, R = f["validation"], lambda k: t.get("rp." + k)
+    oot = lambda b, sep: t.num(R("row_out_of_time").format(train=b["train_years"].replace(",", sep), test=b["test_years"]))
     rows = [
-        ("Entry", "Pair-blocked: product-market pairs held out", v["entry_pair_blocked"]),
-        ("Entry", f'Out-of-time: trained on {v["entry_out_of_time"]["train_years"].replace(",", ", ")}, '
-                  f'tested on {v["entry_out_of_time"]["test_years"]}', v["entry_out_of_time"]),
-        ("Persistence", "Pair-blocked: product-market pairs held out", v["persistence_pair_blocked"]),
-        ("Persistence", f'Out-of-time: trained on {v["persistence_out_of_time"]["train_years"]}, '
-                        f'tested on {v["persistence_out_of_time"]["test_years"]}', v["persistence_out_of_time"]),
+        (R("row_entry"), R("row_pair_blocked"), v["entry_pair_blocked"]),
+        (R("row_entry"), oot(v["entry_out_of_time"], ", "), v["entry_out_of_time"]),
+        (R("row_persistence"), R("row_pair_blocked"), v["persistence_pair_blocked"]),
+        (R("row_persistence"), oot(v["persistence_out_of_time"], ","), v["persistence_out_of_time"]),
     ]
     body = "\n".join(
-        f'            <tr><td>{m}</td><td>{d}</td><td class="num">{b["n_test"]:,}</td>'
-        f'<td class="num">{ci(b, "auc", 3)}</td><td class="num">{ci(b, "top_5pct_lift", 2)}</td></tr>'
+        f'            <tr><td>{esc(m)}</td><td>{esc(d)}</td><td class="num">{t.num(format(b["n_test"], ","))}</td>'
+        f'<td class="num">{t.num(ci(b, "auc", 3))}</td><td class="num">{t.num(ci(b, "top_5pct_lift", 2))}</td></tr>'
         for m, d, b in rows)
     return f"""        <div class="table-wrap plain">
           <table class="validation-table">
-            <caption class="sr-only">Holdout results for the entry and persistence models</caption>
-            <thead><tr><th scope="col">Model</th><th scope="col">Test</th><th scope="col">Test rows</th><th scope="col">AUC [95% interval]</th><th scope="col">Top-5% lift [95% interval]</th></tr></thead>
+            <caption class="sr-only">{esc(R("val_caption"))}</caption>
+            <thead><tr><th scope="col">{esc(R("col_model"))}</th><th scope="col">{esc(R("col_test"))}</th><th scope="col">{esc(R("col_rows"))}</th><th scope="col">{esc(R("col_auc"))}</th><th scope="col">{esc(R("col_lift"))}</th></tr></thead>
             <tbody>
 {body}
             </tbody>
@@ -555,28 +555,24 @@ def validation_table(f: dict) -> str:
         </div>"""
 
 
-def persistence_note(f: dict) -> str:
-    p = f["validation"]["persistence_out_of_time"]
+def persistence_note(t: Text, f: dict) -> str:
+    p, R = f["validation"]["persistence_out_of_time"], lambda k: t.get("rp." + k)
     if p["top_5pct_lift_ci_low"] < 1 < p["top_5pct_lift_ci_high"]:
-        finding = (f'Its out-of-time lift interval ({p["top_5pct_lift_ci_low"]:.2f} to '
-                   f'{p["top_5pct_lift_ci_high"]:.2f}) includes 1, so the test cannot show that its top-ranked '
-                   f'entries last more often than average.')
+        finding = R("persist_ci").format(lo=t.num(f'{p["top_5pct_lift_ci_low"]:.2f}'), hi=t.num(f'{p["top_5pct_lift_ci_high"]:.2f}'))
     else:
-        finding = "Its test rests on one training cohort and under a thousand test rows."
-    return ("The persistence model is weaker and rests on far fewer cases. " + finding +
-            " Persistence probabilities are therefore not offered in any tier. * The ranking of markets where "
-            "entry is likely to last (the durable-entry ranking) is uncorrected for selection: it uses the "
-            "persistence model fitted on realised entrants alone.")
+        finding = R("persist_small")
+    return " ".join([R("persist_weak"), finding, R("persist_tail")])
 
 
 def research_page(t: Text, f: dict) -> str:
+    """Owner, 17 Dec 2026: the Bangla page was mostly English. Every string is now in en.yml / bn.yml (section rp);
+    the citation and the documentation pages it links to stay in English."""
     root = "" if t.lang == "en" else "../"
     other = "bn/research.html" if t.lang == "en" else "../research.html"
     home = "./"
     fr, cit, pb = f["firm_registry"], f["citation"], f["validation"]["entry_pair_blocked"]
-    years = {"y0": f["year_first"], "y1": f["year_last"]}
-    if t.lang == "bn":
-        years = {k: bn_digits(v) for k, v in years.items()}
+    R = lambda k: esc(t.get("rp." + k))
+    years = {"y0": t.num(f["year_first"]), "y1": t.num(f["year_last"])}
     summary = "\n".join(f"        <p>{esc(p.format(**years))}</p>" for p in t.get("research.summary"))
     note = t.get("research.english_note")
     note = f'\n        <p class="english-note">{esc(note)}</p>' if note else ""
@@ -612,8 +608,18 @@ def research_page(t: Text, f: dict) -> str:
     }
     extra = ('  <script type="application/ld+json">\n' + json.dumps(jsonld, indent=2, ensure_ascii=False)
              + "\n  </script>\n")
-    en = "" if t.lang == "en" else ' lang="en"'
     d = root  # documentation pages sit in docs/
+    en_doc = "" if t.lang == "en" else ' hreflang="en"'
+    methods = "\n".join(f'        <article><span>{t.num(f"{i:02d}")}</span><h3>{esc(m["title"])}</h3><p>{esc(m["text"])}</p></article>'
+                        for i, m in enumerate(t.get("rp.method_items"), 1))
+    val_intro = esc(t.get("rp.val_intro").format(lift=t.num(f'{pb["top_5pct_lift"]:.1f}'), lo=t.num(f'{pb["top_5pct_lift_ci_low"]:.1f}'),
+                                                  hi=t.num(f'{pb["top_5pct_lift_ci_high"]:.1f}')))
+    layer = lambda key, status, cls, **kw: (f'        <article><span class="version">{R("layer_label")}</span><div><h3>{R(f"layer_{key}_title")}</h3>'
+                                            f'<p>{esc(t.get(f"rp.layer_{key}_text").format(**kw))}</p></div>'
+                                            f'<span class="status{cls}">{R(status)}</span></article>')
+    js = {k: t.get("rp." + k) for k in ("js_unavailable_row", "js_unavailable", "js_count", "js_none", "js_registration")}
+    if t.lang == "bn":
+        js["digits"] = "bn"
 
     return head(t, root, t.get("meta.research_title"), t.get("meta.research_description"), "research", extra) + f"""<body>
 {header(t, root, home, other, False)}
@@ -628,78 +634,74 @@ def research_page(t: Text, f: dict) -> str:
       <img class="research-badge" src="{root}assets/logo/roptani-badge.svg" width="128" height="128" alt="{esc(t.get("meta.logo_alt"))}" />
     </section>
 
-    <div{en}>
     <section id="method" class="section shell">
       <div class="section-head">
-        <span class="kicker">Method</span>
-        <h2>Designed to be auditable.</h2>
-        <p>Manufactured variables are useful only if a user can reconstruct what went into them and distinguish prediction from causal evidence.</p>
+        <span class="kicker">{R("method_kicker")}</span>
+        <h2>{R("method_h2")}</h2>
+        <p>{R("method_intro")}</p>
       </div>
       <div class="method-grid">
-        <article><span>01</span><h3>Versioned inputs</h3><p>Core trade statistics are pinned to a single CEPII BACI vintage rather than mixing revisions across years.</p></article>
-        <article><span>02</span><h3>Embargoed validation</h3><p>Entry and persistence models are tested on later cohorts separated from training by the full outcome window, and again on held-out product-destination pairs.</p></article>
-        <article><span>03</span><h3>Evidence labels</h3><p>Observed, derived, model-estimated and unknown fields remain distinguishable throughout the database.</p></article>
-        <article><span>04</span><h3>Interpretation limits</h3><p>Scores are diagnostics, not causal estimates, guarantees, credit ratings or investment recommendations.</p></article>
+{methods}
       </div>
     </section>
 
     <section id="validation" class="section shell">
       <div class="section-head">
-        <span class="kicker">Validation</span>
-        <h2>What the tests show.</h2>
-        <p>The homepage statement comes from the first row: on product-market pairs held out of training, the top 5 percent of the entry model's ranking saw Bangladesh enter {pb["top_5pct_lift"]:.1f} times as often as average (95% interval {pb["top_5pct_lift_ci_low"]:.1f} to {pb["top_5pct_lift_ci_high"]:.1f}). These are historical tests. They describe ranking on past data and guarantee nothing about any one market.</p>
+        <span class="kicker">{R("val_kicker")}</span>
+        <h2>{R("val_h2")}</h2>
+        <p>{val_intro}</p>
       </div>
-{validation_table(f)}
-      <p class="table-note" id="validation-notes">Intervals are bootstrap intervals that resample whole product-market pairs. The out-of-time tests rest on a single test year, so the intervals show sampling error within that year, not variation between years. {persistence_note(f)}</p>
+{validation_table(t, f)}
+      <p class="table-note" id="validation-notes">{R("val_notes")} {esc(persistence_note(t, f))}</p>
       <div class="method-actions">
-        <a class="primary-button small" href="{d}methodology.html#8-validation">Validation design in the methodology</a>
-        <a class="text-button" href="{RELEASES_URL}">Full validation report, in the open extract &#8599;</a>
+        <a class="primary-button small" href="{d}methodology.html#8-validation"{en_doc}>{R("val_btn_method")}</a>
+        <a class="text-button" href="{RELEASES_URL}">{R("val_btn_report")} &#8599;</a>
       </div>
     </section>
 
     <section id="layers" class="section shell">
       <div class="section-head">
-        <span class="kicker">Architecture</span>
-        <h2>One database, four evidence layers.</h2>
-        <p>Every layer carries provenance and an explicit distinction between observed, derived, model-estimated and unknown information.</p>
+        <span class="kicker">{R("layers_kicker")}</span>
+        <h2>{R("layers_h2")}</h2>
+        <p>{R("layers_intro")}</p>
       </div>
       <div class="layer-list">
-        <article><span class="version">Layer</span><div><h3>Trade core</h3><p>Year &times; HS6 &times; destination; BACI {f["year_first"]}&ndash;{f["year_last"]}; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status live">released</span></article>
-        <article><span class="version">Layer</span><div><h3>Complexity</h3><p>RCA, PCI/ECI and product-space density from BACI. The tariff engine is a separate pilot that has not passed its reconciliation gate and is not released.</p></div><span class="status live">released</span></article>
-        <article><span class="version">Layer</span><div><h3>Firm registry</h3><p>Observed EPB firm-product registrations, factory locations and evidence grades. A seed of {fr["firms"]} firms and {fr["links"]} observed firm-product links.</p></div><span class="status live">seed live</span></article>
-        <article><span class="version">Layer</span><div><h3>Value capture</h3><p>Documented sector priors for imported inputs, domestic value added, labour, energy and financing intensity. Not built: no documented priors yet.</p></div><span class="status">planned</span></article>
+{layer("trade", "status_released", " live", **years)}
+{layer("complexity", "status_released", " live")}
+{layer("firms", "status_seed", " live", firms=t.num(fr["firms"]), links=t.num(fr["links"]))}
+{layer("value", "status_planned", "")}
       </div>
     </section>
 
     <section id="open-data" class="section shell">
       <div class="section-head">
-        <span class="kicker">Open data</span>
-        <h2>The open extract, citation and documentation.</h2>
-        <p>The free tier is attached to the GitHub Release under CC BY 4.0: a 25-row preview of each screening class, the complexity tables and the open analytical extract, which holds the model panels, the validation and QA reports, the price index and the code.</p>
+        <span class="kicker">{R("open_kicker")}</span>
+        <h2>{R("open_h2")}</h2>
+        <p>{R("open_intro")}</p>
       </div>
       <div class="doc-cols">
         <article>
-          <h3>Download</h3>
+          <h3>{R("dl_h3")}</h3>
           <ul>
-            <li><a href="{RELEASES_URL}">Free tier and open extract (GitHub Releases) &#8599;</a></li>
-            <li><a href="{REPO_URL}">Code repository &#8599;</a></li>
-            <li><a href="{d}user_guide.html">User guide</a></li>
+            <li><a href="{RELEASES_URL}">{R("dl_releases")} &#8599;</a></li>
+            <li><a href="{REPO_URL}">{R("dl_repo")} &#8599;</a></li>
+            <li><a href="{d}user_guide.html"{en_doc}>{R("dl_guide")}</a></li>
           </ul>
         </article>
         <article>
-          <h3>Documentation</h3>
+          <h3>{R("doc_h3")}</h3>
           <ul>
-            <li><a href="{d}methodology.html">Methodology</a></li>
-            <li><a href="{d}data_dictionary.html">Data dictionary</a></li>
-            <li><a href="{d}sources_licensing.html">Sources and licensing</a></li>
-            <li><a href="{d}interpretation.html">How to read the numbers</a></li>
-            <li><a href="{d}reproducibility.html">Reproducibility</a></li>
+            <li><a href="{d}methodology.html"{en_doc}>{R("doc_methodology")}</a></li>
+            <li><a href="{d}data_dictionary.html"{en_doc}>{R("doc_dictionary")}</a></li>
+            <li><a href="{d}sources_licensing.html"{en_doc}>{R("doc_sources")}</a></li>
+            <li><a href="{d}interpretation.html"{en_doc}>{R("doc_interpretation")}</a></li>
+            <li><a href="{d}reproducibility.html"{en_doc}>{R("doc_reproducibility")}</a></li>
           </ul>
         </article>
         <article>
-          <h3>Cite</h3>
-          <p class="citation">{citation}</p>
-          <p class="table-note">Roptani is the product name. BEOED remains the name of the research dataset for citation. Please also cite CEPII BACI.</p>
+          <h3>{R("cite_h3")}</h3>
+          <p class="citation" lang="en">{citation}</p>
+          <p class="table-note">{R("cite_note")}</p>
         </article>
       </div>
     </section>
@@ -708,39 +710,38 @@ def research_page(t: Text, f: dict) -> str:
       <div class="shell">
         <div class="section-head split">
           <div>
-            <span class="kicker">Firm registry explorer</span>
-            <h2>Observed firm&ndash;product evidence.</h2>
+            <span class="kicker">{R("ex_kicker")}</span>
+            <h2>{R("ex_h2")}</h2>
           </div>
-          <p>This seed is intentionally narrow. An EPB registration is evidence of a public product link&mdash;not proof of current capacity, scale, certification or destination served.</p>
+          <p>{R("ex_intro")}</p>
         </div>
 
-        <div class="explorer-card">
+        <div class="explorer-card" data-text="{esc(json.dumps(js, ensure_ascii=False))}">
           <div class="filters">
-            <label for="search">Search<input id="search" type="search" placeholder="Company or HS code&hellip;" /></label>
-            <label for="district">District<select id="district"><option value="">All districts</option></select></label>
-            <label for="sector">Sector<select id="sector"><option value="">All sectors</option></select></label>
-            <button id="reset" class="filter-reset" type="button">Reset</button>
+            <label for="search">{R("ex_search")}<input id="search" type="search" placeholder="{R("ex_placeholder")}" /></label>
+            <label for="district">{R("ex_district")}<select id="district"><option value="">{R("ex_all_districts")}</option></select></label>
+            <label for="sector">{R("ex_sector")}<select id="sector"><option value="">{R("ex_all_sectors")}</option></select></label>
+            <button id="reset" class="filter-reset" type="button">{R("ex_reset")}</button>
           </div>
           <div class="explorer-meta">
-            <span id="resultCount" role="status">Loading&hellip;</span>
-            <span class="evidence-key"><i aria-hidden="true"></i> Evidence A = directly observed public registry link</span>
+            <span id="resultCount" role="status">{R("ex_loading")}</span>
+            <span class="evidence-key"><i aria-hidden="true"></i> {R("ex_evidence")}</span>
           </div>
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Firm registry table">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="{R("ex_region")}">
             <table>
-              <caption class="sr-only">Bangladeshi exporters and their observed HS4 product registrations</caption>
-              <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">District</th><th scope="col">Observed HS4</th><th scope="col">Evidence</th></tr></thead>
-              <tbody id="firmTable"><tr><td colspan="5">Loading public seed&hellip;</td></tr></tbody>
+              <caption class="sr-only">{R("ex_caption")}</caption>
+              <thead><tr><th scope="col">{R("ex_col_company")}</th><th scope="col">{R("ex_col_sector")}</th><th scope="col">{R("ex_col_district")}</th><th scope="col">{R("ex_col_hs4")}</th><th scope="col">{R("ex_col_evidence")}</th></tr></thead>
+              <tbody id="firmTable"><tr><td colspan="5">{R("ex_loading_seed")}</td></tr></tbody>
             </table>
           </div>
           <div class="explorer-foot">
-            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database &middot; retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED's CC BY 4.0 grant: reuse is subject to EPB's terms.</span>
-            <a href="{RAW_URL}data/public/firm_registry/firm_registry_seed.csv">CSV firms &#8599;</a>
-            <a href="{RAW_URL}data/public/firm_registry/firm_product_links_seed.csv">CSV links &#8599;</a>
+            <span>{R("ex_source")}</span>
+            <a href="{RAW_URL}data/public/firm_registry/firm_registry_seed.csv">{R("ex_csv_firms")} &#8599;</a>
+            <a href="{RAW_URL}data/public/firm_registry/firm_product_links_seed.csv">{R("ex_csv_links")} &#8599;</a>
           </div>
         </div>
       </div>
     </section>
-    </div>
   </main>
 
 {footer(t, f, root, home)}  <script src="{root}assets/app.js"></script>
@@ -748,8 +749,6 @@ def research_page(t: Text, f: dict) -> str:
 </html>
 """
 
-
-# --------------------------------------------------------------------------- privacy and 404
 
 def _inline(text: str) -> str:
     """**bold**, `code` and the contact address in privacy text, after escaping."""
@@ -862,7 +861,12 @@ def docs_layout(f: dict) -> str:
 # --------------------------------------------------------------------------- crawler files
 
 # Documentation pages that are not meant for search results.
-NOT_IN_SITEMAP = {"WEBSITE_DEPLOY.md"}  # excluded from the Jekyll build in _config.yml
+# Owner, 17 Dec 2026: "decide what to share on the website, what to keep on GitHub, and what not to show at all".
+# The website keeps the pages a reader or researcher needs (methodology, data dictionary, sources and licensing,
+# interpretation, user guide, reproducibility). Internal and planning notes stay in the repository only; all of
+# these are excluded from the Jekyll build in _config.yml as well. See WEBSITE_DEPLOY.md, "What goes where".
+NOT_IN_SITEMAP = {"WEBSITE_DEPLOY.md", "commercial_boundary.md", "github_distribution.md", "release_policy.md",
+                  "overview.md", "tariff_engine.md", "tariff_feasibility_audit.md", "v01_v04_build_notes.md"}
 
 
 def doc_pages() -> list[str]:

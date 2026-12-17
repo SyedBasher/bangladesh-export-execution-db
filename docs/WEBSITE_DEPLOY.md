@@ -84,3 +84,16 @@ under that property's Sitemaps page.
 Bing: the IndexNow workflow tells Bing about every page in the sitemap each time `docs/`
 changes on `main`. In Bing Webmaster Tools, add the sitemap address under the
 `mangroveintel.com` site (or add the subdomain by importing from Search Console).
+
+## What goes where (owner's request, 17 December 2026)
+
+The owner asked which material belongs on the website, which only on GitHub, and which nowhere public.
+
+| Where | What | Why |
+|---|---|---|
+| Website, both languages | Homepage, research page (method in plain words, the validation table, the four layers, open data and citation, the firm registry explorer), privacy notice | What a buyer, journalist or researcher needs to trust and cite Roptani. The Bangla pages are now in Bangla throughout, with Bangla digits |
+| Website, English only | Methodology, data dictionary, sources and licensing, how to read the numbers, user guide, reproducibility | Research readers expect them; they back the CC BY 4.0 release and the citation |
+| GitHub only (excluded from the site and the sitemap) | `overview.md`, `release_policy.md`, `github_distribution.md`, `tariff_engine.md`, `tariff_feasibility_audit.md`, `v01_v04_build_notes.md` | Internal process, historical or pilot notes. The tariff engine has not passed its reconciliation gate, so it should not read as a product |
+| Not public at all (recommended, not done) | `commercial_boundary.md`: it lists what is held back for paying clients and why | Pricing strategy. It is off the website now, but the repository is public, so it is still readable on GitHub until it is moved to a private place. Moving it needs the owner's yes |
+
+Entry and persistence probabilities, firm matches and constraint layers stay private, as before.

@@ -21,3 +21,12 @@ kramdown:
 
 exclude:
   - WEBSITE_DEPLOY.md
+  # Owner, 17 Dec 2026: internal and planning notes stay in the repository, not on the website
+  # (scripts/build_site.py, NOT_IN_SITEMAP; WEBSITE_DEPLOY.md, "What goes where").
+  - commercial_boundary.md
+  - github_distribution.md
+  - release_policy.md
+  - overview.md
+  - tariff_engine.md
+  - tariff_feasibility_audit.md
+  - v01_v04_build_notes.md
