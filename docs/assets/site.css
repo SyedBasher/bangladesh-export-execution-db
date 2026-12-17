@@ -121,12 +121,14 @@ h3 { font-family: var(--sans); font-weight: 600; }
 .topbar nav { display: flex; gap: 26px; font-size: 14.5px; color: #E6EEF4; }
 .topbar nav a:hover { color: var(--gold-2); }
 
-.lang-switch { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #C9D6E0; white-space: nowrap; }
-.lang-switch a { padding: 6px 2px; border-bottom: 2px solid transparent; }
-.lang-switch a[lang="bn"] { font-family: var(--bangla); font-size: 15px; }
+/* Language switch in Jachai's style (owner, 17 Dec 2026): a pill holding both names; the current one is filled. */
+.lang-switch { display: inline-flex; flex: none; align-items: center; padding: 4px; gap: 4px; border: 2px solid var(--gold-2); border-radius: 999px; white-space: nowrap; }
+.lang-switch a { display: inline-grid; place-items: center; min-height: 38px; min-width: 76px; padding: 0 14px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
+.lang-switch a[lang="bn"] { font-family: var(--bangla); font-size: 16px; }
 .lang-switch a[lang="en"] { font-family: var(--sans); }
-.lang-switch a[aria-current] { color: #fff; font-weight: 600; border-bottom-color: var(--gold-2); }
-.lang-switch a:not([aria-current]):hover { color: var(--gold-2); }
+.lang-switch a[aria-current] { background: var(--gold-2); color: #10233F; }
+.lang-switch a:not([aria-current]):hover { background: rgba(255, 255, 255, 0.12); }
+.lang-switch a:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }
 
 /* Mobile menu: a disclosure element, so navigation still exists without JavaScript. */
 .nav-toggle { display: none; position: relative; }
@@ -554,7 +556,9 @@ footer :focus-visible { outline-color: #fff; }
   .brand-name { font-size: 21px; }
   .brand-badge { width: 48px; height: 48px; }
   :lang(bn) .brand-name { font-size: 22px; }
-  .lang-switch { gap: 6px; font-size: 13.5px; }
+  .lang-switch { gap: 2px; padding: 3px; }
+  .lang-switch a { min-width: 0; min-height: 36px; padding: 0 11px; font-size: 14px; }
+  .lang-switch a[lang="bn"] { font-size: 15px; }
   .hero { padding: 38px 0 30px; }
   .lede { font-size: 17px; }
   .hero-actions { flex-direction: column; align-items: stretch; }

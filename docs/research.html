@@ -106,7 +106,7 @@
         <a class="brand-by" href="https://www.mangroveintel.com/">A Mangrove Intelligence product</a>
       </div>
       <nav aria-label="Primary"><a href="./#how">How it works</a><a href="./#access">Access</a><a href="research.html">Research</a></nav>
-      <div class="lang-switch" role="group" aria-label="Language"><a lang="en" hreflang="en" href="#top" aria-current="true">EN</a><span aria-hidden="true">|</span><a lang="bn" hreflang="bn" href="bn/research.html">বাংলা</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><a lang="bn" hreflang="bn" href="bn/research.html">বাংলা</a><a lang="en" hreflang="en" href="#top" aria-current="true">English</a></div>
       <details class="nav-toggle">
         <summary aria-label="Open navigation menu">Menu</summary>
         <div class="nav-panel"><a href="./">Home</a><a href="./#how">How it works</a><a href="./#access">Access</a><a href="research.html">Research</a><a href="https://www.mangroveintel.com/">Mangrove Intelligence</a></div>
@@ -127,7 +127,6 @@
       <img class="research-badge" src="assets/logo/roptani-badge.svg" width="128" height="128" alt="Roptani logo" />
     </section>
 
-    <div>
     <section id="method" class="section shell">
       <div class="section-head">
         <span class="kicker">Method</span>
@@ -146,7 +145,7 @@
       <div class="section-head">
         <span class="kicker">Validation</span>
         <h2>What the tests show.</h2>
-        <p>The homepage statement comes from the first row: on product-market pairs held out of training, the top 5 percent of the entry model's ranking saw Bangladesh enter 12.2 times as often as average (95% interval 11.7 to 12.7). These are historical tests. They describe ranking on past data and guarantee nothing about any one market.</p>
+        <p>The homepage statement comes from the first row: on product-market pairs held out of training, the top 5 percent of the entry model&#x27;s ranking saw Bangladesh enter 12.2 times as often as average (95% interval 11.7 to 12.7). These are historical tests. They describe ranking on past data and guarantee nothing about any one market.</p>
       </div>
         <div class="table-wrap plain">
           <table class="validation-table">
@@ -174,7 +173,7 @@
         <p>Every layer carries provenance and an explicit distinction between observed, derived, model-estimated and unknown information.</p>
       </div>
       <div class="layer-list">
-        <article><span class="version">Layer</span><div><h3>Trade core</h3><p>Year &times; HS6 &times; destination; BACI 2012&ndash;2024; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status live">released</span></article>
+        <article><span class="version">Layer</span><div><h3>Trade core</h3><p>Year × HS6 × destination; BACI 2012–2024; market structure, Bangladesh experience, historical entry and persistence.</p></div><span class="status live">released</span></article>
         <article><span class="version">Layer</span><div><h3>Complexity</h3><p>RCA, PCI/ECI and product-space density from BACI. The tariff engine is a separate pilot that has not passed its reconciliation gate and is not released.</p></div><span class="status live">released</span></article>
         <article><span class="version">Layer</span><div><h3>Firm registry</h3><p>Observed EPB firm-product registrations, factory locations and evidence grades. A seed of 28 firms and 104 observed firm-product links.</p></div><span class="status live">seed live</span></article>
         <article><span class="version">Layer</span><div><h3>Value capture</h3><p>Documented sector priors for imported inputs, domestic value added, labour, energy and financing intensity. Not built: no documented priors yet.</p></div><span class="status">planned</span></article>
@@ -208,7 +207,7 @@
         </article>
         <article>
           <h3>Cite</h3>
-          <p class="citation">Basher, Syed Abul (2026). <em>BEOED: Bangladesh Export Opportunity and Execution Database</em>, v0.3.0 [dataset]. Mangrove Intelligence. <a href="https://github.com/SyedBasher/bangladesh-export-execution-db">https://github.com/SyedBasher/bangladesh-export-execution-db</a></p>
+          <p class="citation" lang="en">Basher, Syed Abul (2026). <em>BEOED: Bangladesh Export Opportunity and Execution Database</em>, v0.3.0 [dataset]. Mangrove Intelligence. <a href="https://github.com/SyedBasher/bangladesh-export-execution-db">https://github.com/SyedBasher/bangladesh-export-execution-db</a></p>
           <p class="table-note">Roptani is the product name. BEOED remains the name of the research dataset for citation. Please also cite CEPII BACI.</p>
         </article>
       </div>
@@ -219,38 +218,37 @@
         <div class="section-head split">
           <div>
             <span class="kicker">Firm registry explorer</span>
-            <h2>Observed firm&ndash;product evidence.</h2>
+            <h2>Observed firm–product evidence.</h2>
           </div>
-          <p>This seed is intentionally narrow. An EPB registration is evidence of a public product link&mdash;not proof of current capacity, scale, certification or destination served.</p>
+          <p>This seed is intentionally narrow. An EPB registration is evidence of a public product link—not proof of current capacity, scale, certification or destination served.</p>
         </div>
 
-        <div class="explorer-card">
+        <div class="explorer-card" data-text="{&quot;js_unavailable_row&quot;: &quot;The public explorer could not load. The CSV downloads below carry the same data.&quot;, &quot;js_unavailable&quot;: &quot;Explorer unavailable&quot;, &quot;js_count&quot;: &quot;{firms} firms · {links} observed links&quot;, &quot;js_none&quot;: &quot;No matching firms.&quot;, &quot;js_registration&quot;: &quot;EPB registration: {raw}&quot;}">
           <div class="filters">
-            <label for="search">Search<input id="search" type="search" placeholder="Company or HS code&hellip;" /></label>
+            <label for="search">Search<input id="search" type="search" placeholder="Company or HS code…" /></label>
             <label for="district">District<select id="district"><option value="">All districts</option></select></label>
             <label for="sector">Sector<select id="sector"><option value="">All sectors</option></select></label>
             <button id="reset" class="filter-reset" type="button">Reset</button>
           </div>
           <div class="explorer-meta">
-            <span id="resultCount" role="status">Loading&hellip;</span>
+            <span id="resultCount" role="status">Loading…</span>
             <span class="evidence-key"><i aria-hidden="true"></i> Evidence A = directly observed public registry link</span>
           </div>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Firm registry table">
             <table>
               <caption class="sr-only">Bangladeshi exporters and their observed HS4 product registrations</caption>
               <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">District</th><th scope="col">Observed HS4</th><th scope="col">Evidence</th></tr></thead>
-              <tbody id="firmTable"><tr><td colspan="5">Loading public seed&hellip;</td></tr></tbody>
+              <tbody id="firmTable"><tr><td colspan="5">Loading public seed…</td></tr></tbody>
             </table>
           </div>
           <div class="explorer-foot">
-            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database &middot; retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED's CC BY 4.0 grant: reuse is subject to EPB's terms.</span>
+            <span>Source: Bangladesh Export Promotion Bureau public Exporter Database · retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED&#x27;s CC BY 4.0 grant: reuse is subject to EPB&#x27;s terms.</span>
             <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_registry_seed.csv">CSV firms &#8599;</a>
             <a href="https://raw.githubusercontent.com/SyedBasher/bangladesh-export-execution-db/main/data/public/firm_registry/firm_product_links_seed.csv">CSV links &#8599;</a>
           </div>
         </div>
       </div>
     </section>
-    </div>
   </main>
 
   <footer>

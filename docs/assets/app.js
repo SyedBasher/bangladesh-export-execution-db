@@ -8,6 +8,19 @@ const $ = (s) => document.querySelector(s);
 
 const EM_DASH = '—';
 
+/* Messages in the page's language: research_page() in scripts/build_site.py puts them on the explorer card
+   (owner, 17 Dec 2026: the Bangla page in Bangla). English is the fallback. */
+const TEXT = Object.assign({
+  js_unavailable_row: 'The public explorer could not load. The CSV downloads below carry the same data.',
+  js_unavailable: 'Explorer unavailable',
+  js_count: '{firms} firms · {links} observed links',
+  js_none: 'No matching firms.',
+  js_registration: 'EPB registration: {raw}'
+}, JSON.parse((document.querySelector('.explorer-card') || {}).dataset?.text || '{}'));
+const BN = '০১২৩৪৫৬৭৮৯';
+const num = (n) => (TEXT.digits === 'bn' ? String(n).replace(/[0-9]/g, (d) => BN[d]) : String(n));
+const fill = (s, vals) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+
 /* The data files sit beside this script. Resolving them against the script's own address
    lets the same file serve research.html and bn/research.html. */
 const ASSETS = new URL('.', document.currentScript.src);
@@ -30,8 +43,8 @@ async function loadData() {
     render();
   } catch (err) {
     $('#firmTable').innerHTML =
-      `<tr><td colspan="5">The public explorer could not load. The CSV downloads below carry the same data.</td></tr>`;
-    $('#resultCount').textContent = 'Explorer unavailable';
+      `<tr><td colspan="5">${escapeHtml(TEXT.js_unavailable_row)}</td></tr>`;
+    $('#resultCount').textContent = TEXT.js_unavailable;
     console.error(err);
   }
 }
@@ -104,19 +117,19 @@ function render() {
     .sort((a, b) => String(a.company_name).localeCompare(String(b.company_name)));
 
   const linkCount = rows.reduce((n, f) => n + linksFor(f.epb_exporter_id).length, 0);
-  $('#resultCount').textContent = `${rows.length} firms · ${linkCount} observed links`;
+  $('#resultCount').textContent = fill(TEXT.js_count, { firms: num(rows.length), links: num(linkCount) });
 
   if (!rows.length) {
-    $('#firmTable').innerHTML = `<tr><td colspan="5">No matching firms.</td></tr>`;
+    $('#firmTable').innerHTML = `<tr><td colspan="5">${escapeHtml(TEXT.js_none)}</td></tr>`;
     return;
   }
 
   $('#firmTable').innerHTML = rows.map((f) => {
     const codes = hsCodesFor(f.epb_exporter_id);
     const shown = codes.slice(0, 9)
-      .map((c) => `<span class="hs-pill" title="${escapeHtml(`EPB registration: ${c.raw}`)}">${escapeHtml(c.hs4)}</span>`)
+      .map((c) => `<span class="hs-pill" title="${escapeHtml(fill(TEXT.js_registration, { raw: c.raw }))}">${escapeHtml(c.hs4)}</span>`)
       .join('');
-    const overflow = codes.length > 9 ? ` <span class="hs-pill">+${codes.length - 9}</span>` : '';
+    const overflow = codes.length > 9 ? ` <span class="hs-pill">+${num(codes.length - 9)}</span>` : '';
     const place = [f.thana, f.district].filter(Boolean).map(escapeHtml).join(', ');
     return `<tr>
       <td class="company-cell"><strong>${escapeHtml(f.company_name)}</strong><small>${place || EM_DASH}</small></td>

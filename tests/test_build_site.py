@@ -34,10 +34,12 @@ def test_example_row_ties_go_to_the_higher_ranked_row():
     assert build_site.choose_example_row(df, 0.0) == 0
 
 
-def test_bangla_digits_in_prose_and_western_digits_in_data():
+def test_bangla_digits_in_prose_and_in_data():
+    # owner, 17 Dec 2026: "In the Bangla site, numbers should be in Bangla" (tables included; HS codes excepted)
     bn = build_site.Text("bn")
     assert "১২" in bn.prose("perf.body", lift=12)
-    assert "2024" in bn.data("example.growth", y0=2019, y1=2024)
+    assert "২০২৪" in bn.data("example.growth", y0=2019, y1=2024) and "2024" not in bn.data("example.growth", y0=2019, y1=2024)
+    assert "2024" in build_site.Text("en").data("example.growth", y0=2019, y1=2024)
 
 
 def test_strings_files_have_the_same_keys():
