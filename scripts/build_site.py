@@ -2,8 +2,10 @@
 
 The site is the repository's docs/ folder, served by GitHub Pages. This script writes
 
-    docs/index.html            English homepage
-    docs/bn/index.html         Bangla homepage
+    docs/index.html            Bangla homepage, the default (owner, 18 Dec 2026)
+    docs/en/index.html         English homepage
+    docs/bn/index.html         sends old /bn/ links to the Bangla homepage
+    docs/about.html, docs/bn/about.html   About page
     docs/research.html         English research page
     docs/bn/research.html      Bangla research page (Bangla summary, English detail)
     docs/_layouts/default.html header and footer of the documentation pages
@@ -227,6 +229,26 @@ class Text:
         return bn_digits(s) if self.lang == "bn" else str(s)
 
 
+def page_href(lang: str, root: str, name: str = "") -> str:
+    """Address of a page in one language, from a page whose path to docs/ is `root`. Owner, 18 Dec 2026: Bangla is
+    the default landing page, so the Bangla homepage is docs/ itself and the English one is en/. The other English
+    pages stay in docs/ and the other Bangla pages in bn/, so their old addresses still work."""
+    if not name:
+        return (root + "en/") if lang == "en" else (root or "./")
+    return root + ("" if lang == "en" else "bn/") + name
+
+
+def paras(value, **vals) -> str:
+    """One string or a list of them as paragraphs; a list inside the list becomes bullet points."""
+    out = []
+    for x in (value if isinstance(value, list) else [value]):
+        if isinstance(x, list):
+            out.append("<ul>" + "".join(f"<li>{esc(i.format(**vals))}</li>" for i in x) + "</ul>")
+        else:
+            out.append(f"<p>{esc(x.format(**vals))}</p>")
+    return "\n        ".join(out)
+
+
 def money(t: Text, usd: float) -> str:
     """USD 1.19 billion / USD 298 million / USD 9.4 million (Bangla digits on Bangla pages)."""
     if usd >= 1e9:
@@ -248,13 +270,12 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com" />\n'
          '&amp;family=Noto+Serif+Bengali:wght@400;600;700&amp;family=Sora:wght@400;500;600&amp;display=swap" rel="stylesheet" />')
 
 
-def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -> str:
-    """root: path prefix to docs/ ('' or '../'); home: this language's homepage."""
-    sec = "" if on_home else home
-    research = "research.html"
-    nav = (f'<a href="{sec}#how">{esc(t.get("nav.how"))}</a>'
-           f'<a href="{sec}#access">{esc(t.get("nav.access"))}</a>'
-           f'<a href="{research}">{esc(t.get("nav.research"))}</a>')
+def header(t: Text, root: str, other_lang_href: str) -> str:
+    """root: path prefix to docs/ ('' or '../')."""
+    home = page_href(t.lang, root)
+    # owner, 18 Dec 2026: no links to sections of the homepage; a reader meets them by scrolling
+    nav = (f'<a href="{page_href(t.lang, root, "research.html")}">{esc(t.get("nav.research"))}</a>'
+           f'<a href="{page_href(t.lang, root, "about.html")}">{esc(t.get("nav.about"))}</a>')
     en_href, bn_href = ("", other_lang_href) if t.lang == "en" else (other_lang_href, "")
     cur = ' aria-current="true"'
     # owner, 17 Dec 2026: the language switch in Jachai's style, a pill with both names written out
@@ -282,7 +303,8 @@ def header(t: Text, root: str, home: str, other_lang_href: str, on_home: bool) -
 """
 
 
-def footer(t: Text, f: dict, root: str, home: str) -> str:
+def footer(t: Text, f: dict, root: str) -> str:
+    page = lambda name: page_href(t.lang, root, name)
     products = " · ".join(f'<a href="{url}">{esc(en if t.lang == "en" else bn)}</a>' for en, bn, url in PRODUCTS)
     return f"""  <footer>
     <div class="shell footer-grid">
@@ -296,9 +318,10 @@ def footer(t: Text, f: dict, root: str, home: str) -> str:
         <p class="footer-products">{products}</p>
       </div>
       <div class="footer-links">
-        <a href="research.html">{esc(t.get("nav.research"))}</a>
+        <a href="{page("about.html")}">{esc(t.get("nav.about"))}</a>
+        <a href="{page("research.html")}">{esc(t.get("nav.research"))}</a>
         <a href="{root}methodology.html">{esc(t.get("footer.methodology"))}</a>
-        <a href="privacy.html">{esc(t.get("footer.privacy"))}</a>
+        <a href="{page("privacy.html")}">{esc(t.get("footer.privacy"))}</a>
         <a href="{REPO_URL}">GitHub</a>
         <a href="mailto:{CONTACT}">{CONTACT}</a>
       </div>
@@ -311,7 +334,7 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
     """page: 'index', 'research' or a file name such as 'privacy.html'. Canonical and hreflang
     links use the custom domain."""
     path = {"index": "", "research": "research.html"}.get(page, page)
-    en_url, bn_url = SITE_URL + path, SITE_URL + "bn/" + path
+    en_url, bn_url = page_href("en", SITE_URL, path), page_href("bn", SITE_URL, path)
     canonical = en_url if t.lang == "en" else bn_url
     return f"""<!doctype html>
 <html lang="{t.lang}">
@@ -325,7 +348,7 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
   <link rel="canonical" href="{canonical}" />
   <link rel="alternate" hreflang="en" href="{en_url}" />
   <link rel="alternate" hreflang="bn" href="{bn_url}" />
-  <link rel="alternate" hreflang="x-default" href="{en_url}" />
+  <link rel="alternate" hreflang="x-default" href="{bn_url}" />
   <link rel="icon" href="{root}assets/favicon.ico" sizes="48x48" />
   <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="{root}assets/favicon-32.png" type="image/png" sizes="32x32" />
@@ -355,8 +378,8 @@ def head(t: Text, root: str, title: str, description: str, page: str, extra: str
 # Sections that lived on the old one-page site and are now on the research page.
 OLD_ANCHORS = """  <script>
     (function () {
-      var moved = { '#explorer': 'research.html#explorer', '#method': 'research.html#method',
-                    '#layers': 'research.html#layers', '#why': '#how', '#full-access': '#access' };
+      var moved = { '#explorer': 'RESEARCH#explorer', '#method': 'RESEARCH#method',
+                    '#layers': 'RESEARCH#layers', '#why': '#how', '#full-access': '#access' };
       var to = moved[location.hash];
       if (to) { location.replace(to); }
     })();
@@ -371,7 +394,7 @@ def example_card(t: Text, f: dict) -> str:
         country = t.s.get("countries", {}).get(ex["iso3"], country)
     short = ex["product_name"].split(":")[0].strip()
     cap = t.get("example.capability_values")[ex["capability_status"]].format(
-        usd=money(t, ex["bd_product_exports_usd"]), n=ex["bd_product_destinations"])
+        usd=money(t, ex["bd_product_exports_usd"]), n=t.num(ex["bd_product_destinations"]))
     rows = [
         (t.data("example.imports", country=country, year=ex["year"]), esc(money(t, ex["destination_market_usd"]))),
         (t.data("example.growth", y0=ex["base_year"], y1=ex["year"]),
@@ -412,7 +435,7 @@ def example_card(t: Text, f: dict) -> str:
 
 def home_jsonld(t: Text) -> str:
     """Search-engine description of the site and its publisher (homepage only)."""
-    url = SITE_URL if t.lang == "en" else SITE_URL + "bn/"
+    url = page_href(t.lang, SITE_URL)
     org = {"@type": "Organization", "@id": MANGROVE_URL + "#org", "name": "Mangrove Intelligence",
            "url": MANGROVE_URL, "logo": MANGROVE_URL + "mangrove-icon-1024.png",
            "sameAs": ["https://x.com/MangroveIntel"]}
@@ -432,8 +455,9 @@ def home_jsonld(t: Text) -> str:
 
 
 def homepage(t: Text, f: dict) -> str:
-    root = "" if t.lang == "en" else "../"
-    other = "bn/" if t.lang == "en" else "../"
+    root = "../" if t.lang == "en" else ""
+    other = page_href("bn" if t.lang == "en" else "en", root)
+    research = page_href(t.lang, root, "research.html")
     sc, pb = f["scale"], f["validation"]["entry_pair_blocked"]
     lift = round(pb["top_5pct_lift"])
     mail = f"mailto:{CONTACT}?subject=Roptani%20enquiry"
@@ -444,14 +468,14 @@ def homepage(t: Text, f: dict) -> str:
         f'<p class="step-q">{esc(s["question"])}</p><p>{esc(s["text"])}</p></li>'
         for i, s in enumerate(t.get("how.steps"), 1))
     # {note} in a list item becomes a footnote marker linking to the validation notes.
-    marker = (f'<sup><a class="note-mark" href="research.html#validation-notes" '
+    marker = (f'<sup><a class="note-mark" href="{research}#validation-notes" '
               f'aria-label="{esc(t.get("access.subscriber.note_label"))}" '
               f'title="{esc(t.get("access.subscriber.note_label"))}">*</a></sup>')
     li = lambda items: "".join(f"<li>{esc(x).replace('{note}', marker)}</li>" for x in items)
 
     return head(t, root, t.get("meta.home_title"), t.get("meta.home_description"), "index",
-                OLD_ANCHORS + home_jsonld(t)) + f"""<body>
-{header(t, root, "./", other, True)}
+                OLD_ANCHORS.replace("RESEARCH", research) + home_jsonld(t)) + f"""<body>
+{header(t, root, other)}
   <main id="top">
     <section class="hero shell">
       <h1>{esc(t.get("hero.h1"))}</h1>
@@ -484,7 +508,7 @@ def homepage(t: Text, f: dict) -> str:
         <h2 id="perf-title">{esc(t.get("perf.h2"))}</h2>
         <p>{t.prose("perf.body", lift=lift)}</p>
         <p class="caveat">{esc(t.get("perf.caveat"))}</p>
-        <a class="text-button" href="research.html#validation">{esc(t.get("perf.link"))} &rarr;</a>
+        <a class="text-button" href="{research}#validation">{esc(t.get("perf.link"))} &rarr;</a>
       </div>
     </section>
 
@@ -524,7 +548,23 @@ def homepage(t: Text, f: dict) -> str:
     </section>
   </main>
 
-{footer(t, f, root, "./")}</body>
+{footer(t, f, root)}</body>
+</html>
+"""
+
+
+def bn_redirect() -> str:
+    """docs/bn/index.html. The Bangla homepage moved to the root on 18 Dec 2026; old links, with their #section, follow."""
+    return f"""<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <title>রপ্তানি (Roptani)</title>
+  <link rel="canonical" href="{SITE_URL}" />
+  <script>location.replace("../" + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content="0; url=../" />
+</head>
+<body><p><a href="../">রপ্তানির প্রথম পাতা</a></p></body>
 </html>
 """
 
@@ -564,20 +604,26 @@ def persistence_note(t: Text, f: dict) -> str:
     return " ".join([R("persist_weak"), finding, R("persist_tail")])
 
 
+def citation_html(f: dict) -> str:
+    """APA style, linked to the exact release (owner, 18 Dec 2026)."""
+    family, given = f["citation"]["author"].split(", ", 1)
+    author = f"{family}, " + " ".join(f"{n[0]}." for n in given.split())
+    url = f'{RELEASES_URL}/tag/{f["version"]}'
+    return (f'{esc(author)} ({f["release_year"]}). <em>{esc(f["citation"]["title"])}</em> (Version {esc(f["version"].lstrip("v"))}) '
+            f'[Data set]. Mangrove Intelligence. <a href="{url}">{url}</a>')
+
+
 def research_page(t: Text, f: dict) -> str:
     """Owner, 17 Dec 2026: the Bangla page was mostly English. Every string is now in en.yml / bn.yml (section rp);
     the citation and the documentation pages it links to stay in English."""
     root = "" if t.lang == "en" else "../"
     other = "bn/research.html" if t.lang == "en" else "../research.html"
-    home = "./"
-    fr, cit, pb = f["firm_registry"], f["citation"], f["validation"]["entry_pair_blocked"]
+    fr, pb = f["firm_registry"], f["validation"]["entry_pair_blocked"]
     R = lambda k: esc(t.get("rp." + k))
     years = {"y0": t.num(f["year_first"]), "y1": t.num(f["year_last"])}
-    summary = "\n".join(f"        <p>{esc(p.format(**years))}</p>" for p in t.get("research.summary"))
+    summary = "        " + paras(t.get("research.summary"), **years)
     note = t.get("research.english_note")
     note = f'\n        <p class="english-note">{esc(note)}</p>' if note else ""
-    citation = (f'{esc(cit["author"])} ({f["release_year"]}). <em>{esc(cit["title"])}</em>, {esc(f["version"])} '
-                f'[dataset]. Mangrove Intelligence. <a href="{REPO_URL}">{REPO_URL}</a>')
     jsonld = {
         "@context": "https://schema.org", "@type": "Dataset",
         "name": "Bangladesh Export Opportunity & Execution Database (BEOED)",
@@ -612,9 +658,9 @@ def research_page(t: Text, f: dict) -> str:
     en_doc = "" if t.lang == "en" else ' hreflang="en"'
     methods = "\n".join(f'        <article><span>{t.num(f"{i:02d}")}</span><h3>{esc(m["title"])}</h3><p>{esc(m["text"])}</p></article>'
                         for i, m in enumerate(t.get("rp.method_items"), 1))
-    val_intro = esc(t.get("rp.val_intro").format(lift=t.num(f'{pb["top_5pct_lift"]:.1f}'), lo=t.num(f'{pb["top_5pct_lift_ci_low"]:.1f}'),
-                                                  hi=t.num(f'{pb["top_5pct_lift_ci_high"]:.1f}')))
-    layer = lambda key, status, cls, **kw: (f'        <article><span class="version">{R("layer_label")}</span><div><h3>{R(f"layer_{key}_title")}</h3>'
+    val_intro = paras(t.get("rp.val_intro"), lift=t.num(f'{pb["top_5pct_lift"]:.1f}'), lo=t.num(f'{pb["top_5pct_lift_ci_low"]:.1f}'),
+                      hi=t.num(f'{pb["top_5pct_lift_ci_high"]:.1f}'))
+    layer = lambda n, key, status, cls, **kw: (f'        <article><span class="version">{t.num(n)}.</span><div><h3>{R(f"layer_{key}_title")}</h3>'
                                             f'<p>{esc(t.get(f"rp.layer_{key}_text").format(**kw))}</p></div>'
                                             f'<span class="status{cls}">{R(status)}</span></article>')
     js = {k: t.get("rp." + k) for k in ("js_unavailable_row", "js_unavailable", "js_count", "js_none", "js_registration")}
@@ -622,7 +668,7 @@ def research_page(t: Text, f: dict) -> str:
         js["digits"] = "bn"
 
     return head(t, root, t.get("meta.research_title"), t.get("meta.research_description"), "research", extra) + f"""<body>
-{header(t, root, home, other, False)}
+{header(t, root, other)}
   <main id="top">
     <section class="research-hero shell">
       <div>
@@ -649,10 +695,14 @@ def research_page(t: Text, f: dict) -> str:
       <div class="section-head">
         <span class="kicker">{R("val_kicker")}</span>
         <h2>{R("val_h2")}</h2>
-        <p>{val_intro}</p>
+        {val_intro}
       </div>
 {validation_table(t, f)}
-      <p class="table-note" id="validation-notes">{R("val_notes")} {esc(persistence_note(t, f))}</p>
+      <div id="validation-notes">
+        <p class="table-note">{R("val_notes")}</p>
+        <p class="table-note">{esc(persistence_note(t, f))}</p>
+        <p class="table-note">{R("persist_selection")}</p>
+      </div>
       <div class="method-actions">
         <a class="primary-button small" href="{d}methodology.html#8-validation"{en_doc}>{R("val_btn_method")}</a>
         <a class="text-button" href="{RELEASES_URL}">{R("val_btn_report")} &#8599;</a>
@@ -666,10 +716,10 @@ def research_page(t: Text, f: dict) -> str:
         <p>{R("layers_intro")}</p>
       </div>
       <div class="layer-list">
-{layer("trade", "status_released", " live", **years)}
-{layer("complexity", "status_released", " live")}
-{layer("firms", "status_seed", " live", firms=t.num(fr["firms"]), links=t.num(fr["links"]))}
-{layer("value", "status_planned", "")}
+{layer(1, "trade", "status_released", " live", **years)}
+{layer(2, "complexity", "status_released", " live")}
+{layer(3, "firms", "status_seed", " live", firms=t.num(fr["firms"]), links=t.num(fr["links"]))}
+{layer(4, "value", "status_planned", "")}
       </div>
     </section>
 
@@ -700,7 +750,7 @@ def research_page(t: Text, f: dict) -> str:
         </article>
         <article>
           <h3>{R("cite_h3")}</h3>
-          <p class="citation" lang="en">{citation}</p>
+          <p class="citation" lang="en">{citation_html(f)}</p>
           <p class="table-note">{R("cite_note")}</p>
         </article>
       </div>
@@ -713,7 +763,7 @@ def research_page(t: Text, f: dict) -> str:
             <span class="kicker">{R("ex_kicker")}</span>
             <h2>{R("ex_h2")}</h2>
           </div>
-          <p>{R("ex_intro")}</p>
+          <p>{esc(t.get("rp.ex_intro").format(firms=t.num(fr["firms"])))}</p>
         </div>
 
         <div class="explorer-card" data-text="{esc(json.dumps(js, ensure_ascii=False))}">
@@ -738,41 +788,46 @@ def research_page(t: Text, f: dict) -> str:
             <span>{R("ex_source")}</span>
             <a href="{RAW_URL}data/public/firm_registry/firm_registry_seed.csv">{R("ex_csv_firms")} &#8599;</a>
             <a href="{RAW_URL}data/public/firm_registry/firm_product_links_seed.csv">{R("ex_csv_links")} &#8599;</a>
+            <a href="https://edb.epb.gov.bd/">{R("ex_epb")} &#8599;</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-{footer(t, f, root, home)}  <script src="{root}assets/app.js"></script>
+{footer(t, f, root)}  <script src="{root}assets/app.js"></script>
 </body>
 </html>
 """
 
 
 def _inline(text: str) -> str:
-    """**bold**, `code` and the contact address in privacy text, after escaping."""
+    """**bold**, `code`, [links](address) and the contact address in the prose pages, after escaping."""
     out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc(text))
     out = re.sub(r"`(.+?)`", r"<code>\1</code>", out)
+    out = re.sub(r"\[(.+?)\]\((.+?)\)", r'<a href="\2">\1</a>', out)
     return out.replace(CONTACT, f'<a href="mailto:{CONTACT}">{CONTACT}</a>')
 
 
-def privacy_page(t: Text, f: dict) -> str:
+def prose_page(t: Text, f: dict, key: str) -> str:
+    """The privacy notice and the About page: key is the section of en.yml / bn.yml and the file name."""
     root = "" if t.lang == "en" else "../"
-    other = "bn/privacy.html" if t.lang == "en" else "../privacy.html"
-    pv = t.get("privacy")
-    body = [f'      <h1>{esc(pv["h1"])}</h1>', f'      <p class="doc-updated">{esc(pv["updated"])}</p>',
-            f'      <p>{_inline(pv["intro"])}</p>']
+    other = page_href("bn" if t.lang == "en" else "en", root, f"{key}.html")
+    pv = t.get(key)
+    body = [f'      <h1>{esc(pv["h1"])}</h1>']
+    if pv["updated"]:
+        body.append(f'      <p class="doc-updated">{esc(pv["updated"])}</p>')
+    body.append(f'      <p>{_inline(pv["intro"])}</p>')
     for sec in pv["sections"]:
         body.append(f'      <h2>{esc(sec["h"])}</h2>')
-        body.extend(f"      <p>{_inline(x)}</p>" for x in sec["paras"])
-    return head(t, root, t.get("meta.privacy_title"), t.get("meta.privacy_description"), "privacy.html") + f"""<body>
-{header(t, root, "./", other, False)}
+        body.extend("      <p>" + _inline(x).replace("{root}", root) + "</p>" for x in sec["paras"])
+    return head(t, root, t.get(f"meta.{key}_title"), t.get(f"meta.{key}_description"), f"{key}.html") + f"""<body>
+{header(t, root, other)}
   <main class="doc-page" id="top">
 {chr(10).join(body)}
   </main>
 
-{footer(t, f, root, "./")}</body>
+{footer(t, f, root)}</body>
 </html>
 """
 
@@ -799,7 +854,7 @@ def not_found_page() -> str:
   main { max-width:560px; padding:40px 24px; }
   .badge { display:block; width:64px; height:64px; border-radius:14px; margin:0 0 22px; }
   h1 { font-family:"Fraunces", Georgia, serif; font-weight:600; font-size:1.6rem; line-height:1.3; margin:0 0 .4rem; }
-  .bn h1 { font-family:"Noto Serif Bengali", serif; }
+  .bn, .bn h1, .bn .btn { font-family:"Noto Serif Bengali", serif; }
   p { color:var(--muted); margin:0 0 1rem; }
   .bn { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--line); }
   a.btn { display:inline-block; min-height:44px; padding:10px 18px; margin:6px 8px 0 0;
@@ -814,13 +869,13 @@ def not_found_page() -> str:
   <img class="badge" src="/assets/logo/roptani-badge-256.png" width="64" height="64" alt="Roptani" />
   <h1>This page does not exist</h1>
   <p>The address may be mistyped, or the page may have moved.</p>
-  <a class="btn" href="/">Go to Roptani</a>
+  <a class="btn" href="/en/">Go to Roptani</a>
   <a class="btn alt" href="https://www.mangroveintel.com/#products">All Mangrove products</a>
 
   <div class="bn" lang="bn">
     <h1>পাতাটি পাওয়া যায়নি</h1>
     <p>ঠিকানাটি হয়তো ভুল লেখা হয়েছে, অথবা পাতাটি সরানো হয়েছে।</p>
-    <a class="btn" href="/bn/">রপ্তানির প্রথম পাতায় যান</a>
+    <a class="btn" href="/">রপ্তানির প্রথম পাতায় যান</a>
   </div>
 
   <p class="contact"><a href="mailto:info@mangroveintel.com">info@mangroveintel.com</a> · <a href="https://www.mangroveintel.com/">Mangrove Intelligence</a></p>
@@ -847,13 +902,13 @@ def docs_layout(f: dict) -> str:
     page = page.replace('  <meta property="og:image" ',
                         f'  <meta property="og:url" content="{own}" />\n  <meta property="og:image" ', 1)
     return page + f"""<body>
-{header(t, "", "./", "bn/", False).replace('href="#top"', 'href="#doc"')}
+{header(t, "", "./").replace('href="#top"', 'href="#doc"')}
   <main class="doc-page" id="doc">
     <a class="doc-back" href="research.html">&larr; Research and method</a>
     {{{{ content }}}}
   </main>
 
-{footer(t, f, "", "./")}</body>
+{footer(t, f, "")}</body>
 </html>
 """
 
@@ -880,12 +935,12 @@ def doc_pages() -> list[str]:
 
 
 def sitemap() -> str:
-    pairs = [("", "bn/", "1.0"), ("research.html", "bn/research.html", "0.8"), ("privacy.html", "bn/privacy.html", "0.2")]
+    pairs = [("en/", "", "1.0"), ("research.html", "bn/research.html", "0.8"), ("about.html", "bn/about.html", "0.5"), ("privacy.html", "bn/privacy.html", "0.2")]
     rows = []
     for en, bn, prio in pairs:
         alt = (f'    <xhtml:link rel="alternate" hreflang="en" href="{SITE_URL}{en}"/>\n'
                f'    <xhtml:link rel="alternate" hreflang="bn" href="{SITE_URL}{bn}"/>\n'
-               f'    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL}{en}"/>\n')
+               f'    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL}{bn}"/>\n')
         for loc in (en, bn):
             rows.append(f"  <url>\n    <loc>{SITE_URL}{loc}</loc>\n{alt}    <priority>{prio}</priority>\n  </url>")
     for page in doc_pages():
@@ -914,8 +969,10 @@ dataset ({REPO_URL}). The site is in English and Bangla. Contact: {CONTACT}.
 
 ## Main pages
 
-- [Home (English)]({SITE_URL})
-- [Home (Bangla)]({SITE_URL}bn/)
+- [Home (Bangla)]({SITE_URL})
+- [Home (English)]({SITE_URL}en/)
+- [About]({SITE_URL}about.html)
+- [About (Bangla)]({SITE_URL}bn/about.html)
 - [Research and method]({SITE_URL}research.html)
 - [Research and method (Bangla)]({SITE_URL}bn/research.html)
 
@@ -950,12 +1007,14 @@ def main() -> None:
         write(FACTS_FILE, json.dumps(facts, indent=2, ensure_ascii=False) + "\n")
 
     en, bn = Text("en"), Text("bn")
-    write(DOCS / "index.html", homepage(en, facts))
-    write(DOCS / "bn/index.html", homepage(bn, facts))
+    write(DOCS / "index.html", homepage(bn, facts))
+    write(DOCS / "en/index.html", homepage(en, facts))
+    write(DOCS / "bn/index.html", bn_redirect())
     write(DOCS / "research.html", research_page(en, facts))
     write(DOCS / "bn/research.html", research_page(bn, facts))
-    write(DOCS / "privacy.html", privacy_page(en, facts))
-    write(DOCS / "bn/privacy.html", privacy_page(bn, facts))
+    for key in ("about", "privacy"):
+        write(DOCS / f"{key}.html", prose_page(en, facts, key))
+        write(DOCS / f"bn/{key}.html", prose_page(bn, facts, key))
     write(DOCS / "404.html", not_found_page())
     write(DOCS / "_layouts/default.html", docs_layout(facts))
     write(DOCS / "sitemap.xml", sitemap())

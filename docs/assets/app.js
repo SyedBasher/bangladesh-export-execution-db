@@ -126,16 +126,15 @@ function render() {
 
   $('#firmTable').innerHTML = rows.map((f) => {
     const codes = hsCodesFor(f.epb_exporter_id);
-    const shown = codes.slice(0, 9)
+    const shown = codes
       .map((c) => `<span class="hs-pill" title="${escapeHtml(fill(TEXT.js_registration, { raw: c.raw }))}">${escapeHtml(c.hs4)}</span>`)
       .join('');
-    const overflow = codes.length > 9 ? ` <span class="hs-pill">+${num(codes.length - 9)}</span>` : '';
     const place = [f.thana, f.district].filter(Boolean).map(escapeHtml).join(', ');
     return `<tr>
       <td class="company-cell"><strong>${escapeHtml(f.company_name)}</strong><small>${place || EM_DASH}</small></td>
       <td>${escapeHtml(f.sector_group || f.sector_tags || EM_DASH)}</td>
       <td>${escapeHtml(f.district || EM_DASH)}</td>
-      <td>${shown ? shown + overflow : EM_DASH}</td>
+      <td>${shown || EM_DASH}</td>
       <td>${gradeCell(f)}</td>
     </tr>`;
   }).join('');

@@ -14,7 +14,9 @@ GitHub Pages from the `main` branch.
 
 | File | Written by |
 |---|---|
-| `index.html`, `bn/index.html` | `scripts/build_site.py` (homepage, English and Bangla) |
+| `index.html`, `en/index.html` | `scripts/build_site.py` (homepage: Bangla is the default, English is at `/en/`) |
+| `bn/index.html` | `scripts/build_site.py` (sends old `/bn/` links to the Bangla homepage) |
+| `about.html`, `bn/about.html` | `scripts/build_site.py` (About page) |
 | `research.html`, `bn/research.html` | `scripts/build_site.py` (research page) |
 | `_layouts/default.html` | `scripts/build_site.py` (header and footer of the documentation pages) |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `scripts/build_site.py` (files for search engines) |

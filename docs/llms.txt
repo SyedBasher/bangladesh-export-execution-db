@@ -8,8 +8,10 @@ dataset (https://github.com/SyedBasher/bangladesh-export-execution-db). The site
 
 ## Main pages
 
-- [Home (English)](https://roptani.mangroveintel.com/)
-- [Home (Bangla)](https://roptani.mangroveintel.com/bn/)
+- [Home (Bangla)](https://roptani.mangroveintel.com/)
+- [Home (English)](https://roptani.mangroveintel.com/en/)
+- [About](https://roptani.mangroveintel.com/about.html)
+- [About (Bangla)](https://roptani.mangroveintel.com/bn/about.html)
 - [Research and method](https://roptani.mangroveintel.com/research.html)
 - [Research and method (Bangla)](https://roptani.mangroveintel.com/bn/research.html)
 

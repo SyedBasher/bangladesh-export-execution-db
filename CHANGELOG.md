@@ -1,5 +1,17 @@
 # Changelog
 
+## Website review (18 December 2026, branch `site-review-2026-12-18`)
+
+Site only: no data, model or release file changed. Requests from the owner's `Mangrove3.docx`.
+
+- **Bangla is the default landing page:** `/` is the Bangla homepage and `/en/` the English one; `/bn/` redirects to `/`. Other addresses are unchanged.
+- **About page** in both languages, linked from the header and footer.
+- **Header:** the links to homepage sections are gone; the section heading is now "How it works" / "যেভাবে কাজ করে".
+- **Fonts:** every Bangla word and figure uses Noto Serif Bengali. The market count in the homepage example now shows Bangla digits.
+- **Research page:** the owner's new Bangla text; validation notes in three full-width paragraphs; layers numbered.
+- **Citation:** APA style with the version number, linked to the release.
+- **Firm directory:** all collected firms are on the page with the filters, not in a scrolling box; every HS code is shown; a link to EPB's own database.
+
 ## Website review, brief 10 (16 December 2026, branch `site-review-2026-12`, not yet published)
 
 Site only: no data, model or release file changed. `data/public` passes the private-column check in `scripts/stage_release.py`; the test suite passes (196).
