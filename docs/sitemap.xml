@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://roptani.mangroveintel.com/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/"/>
-    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/"/>
+    <loc>https://roptani.mangroveintel.com/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/"/>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://roptani.mangroveintel.com/bn/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/"/>
-    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/"/>
+    <loc>https://roptani.mangroveintel.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/"/>
     <priority>1.0</priority>
   </url>
@@ -18,28 +18,42 @@
     <loc>https://roptani.mangroveintel.com/research.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/research.html"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/research.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/research.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/research.html"/>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://roptani.mangroveintel.com/bn/research.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/research.html"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/research.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/research.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/research.html"/>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/about.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/about.html"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/about.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/about.html"/>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://roptani.mangroveintel.com/bn/about.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/about.html"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/about.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/about.html"/>
+    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://roptani.mangroveintel.com/privacy.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/privacy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/privacy.html"/>
     <priority>0.2</priority>
   </url>
   <url>
     <loc>https://roptani.mangroveintel.com/bn/privacy.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://roptani.mangroveintel.com/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://roptani.mangroveintel.com/bn/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/privacy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://roptani.mangroveintel.com/bn/privacy.html"/>
     <priority>0.2</priority>
   </url>
   <url>

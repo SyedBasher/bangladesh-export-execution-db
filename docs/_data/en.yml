@@ -9,6 +9,8 @@ meta:
   research_description: "How Roptani is built and tested: the BEOED research dataset, validation results, the open extract, citation and documentation."
   logo_alt: "Roptani logo"
   social_alt: "Roptani: where Bangladesh's exports can grow next"
+  about_title: "About | Roptani"
+  about_description: "What Roptani is, where its figures come from, how the models are tested, what it is not, and who makes it."
   privacy_title: "Privacy notice | Roptani"
   privacy_description: "How Roptani handles visit statistics and personal information."
 
@@ -17,9 +19,8 @@ nav:
   brand: "Roptani"
   home_label: "Roptani home"
   by: "Mangrove Intelligence"
-  how: "How it works"
-  access: "Access"
   research: "Research"
+  about: "About"
   home: "Home"
   menu: "Menu"
   menu_label: "Open navigation menu"
@@ -72,7 +73,7 @@ example:
   million: "USD {x} million"
 
 how:
-  h2: "Three questions, in order"
+  h2: "How it works"
   steps:
     - title: "Opportunity"
       question: "Where is the demand?"
@@ -128,6 +129,40 @@ research:
     - "For each product and market it holds three kinds of evidence: the size and growth of the market, how Bangladesh has entered and stayed in markets before, and signs that Bangladesh can make the product. The models are tested on data they had not seen, and the results are published below."
     - "Scores are screening aids. They are not causal evidence, guarantees or investment advice."
   english_note: ""
+
+about:
+  h1: "About Roptani"
+  updated: ""
+  intro: "Roptani shows which markets Bangladeshi products can grow into next, and how likely Bangladesh is to break in. It is for exporters, business associations, banks, policymakers and researchers who need a first, evidence-based list of markets to look at."
+  sections:
+    - h: "Where the figures come from"
+      paras:
+        - "Trade figures come from CEPII's BACI database, which reconciles the records countries report to UN Comtrade. The exporter list comes from the public database of the Export Promotion Bureau (EPB). Everything is brought together in BEOED, the Bangladesh Export Opportunity & Execution Database, our own research dataset. See [sources and licensing]({root}sources_licensing.html)."
+    - h: "How we label each figure"
+      paras:
+        - "**Observed:** taken directly from the source."
+        - "**Derived:** calculated from observed data by a stated method."
+        - "**Model-estimated:** a prediction from our models."
+        - "**Unknown:** we do not have it, and we say so."
+    - h: "How we test the models"
+      paras:
+        - "We test the models on product-market pairs and years they were not trained on, and publish the results, including where a model is weak. See [what the tests show](research.html#validation)."
+    - h: "What Roptani is not"
+      paras:
+        - "Roptani is a first screening, not a recommendation to enter a market, and not investment advice. Tariffs, product standards and buyers are not covered, so check those before you decide. It is independent analysis, not an official government database."
+    - h: "How often it is updated"
+      paras:
+        - "Each version of the dataset has its own number. We publish a new version when we rebuild the database on newer trade data."
+    - h: "Who we are"
+      paras:
+        - "Roptani is a product of [Mangrove Intelligence](https://www.mangroveintel.com/), an independent data and analytics company in Dhaka."
+        - "Syed Abul Basher founded Mangrove Intelligence. He is a Dhaka-based economist who was Professor of Economics at East West University until 2025 and previously worked as a research economist at Qatar Central Bank. He holds a PhD in economics from York University, Toronto. Read more on [his website](https://syedbasher.github.io/)."
+    - h: "Importing instead?"
+      paras:
+        - "[Amdani](https://amdani.mangroveintel.com/?lang=en) covers duties, taxes, suppliers and prices for goods coming into Bangladesh."
+    - h: "Contact"
+      paras:
+        - "Write to info@mangroveintel.com. Mangrove Intelligence, 64-68 Eastern Kamalapur Complex, Room 209, North Kamalapur, Dhaka-1000, Bangladesh."
 
 privacy:
   h1: "Privacy notice"
@@ -186,13 +221,13 @@ rp:
   persist_weak: "The persistence model is weaker and rests on far fewer cases."
   persist_ci: "Its out-of-time lift interval ({lo} to {hi}) includes 1, so the test cannot show that its top-ranked entries last more often than average."
   persist_small: "Its test rests on one training cohort and under a thousand test rows."
-  persist_tail: "Persistence probabilities are therefore not offered in any tier. * The ranking of markets where entry is likely to last (the durable-entry ranking) is uncorrected for selection: it uses the persistence model fitted on realised entrants alone."
+  persist_tail: "Persistence probabilities are therefore not offered in any tier."
+  persist_selection: "* The ranking of markets where entry is likely to last (the durable-entry ranking) is uncorrected for selection: it uses the persistence model fitted on realised entrants alone."
   val_btn_method: "Validation design in the methodology"
   val_btn_report: "Full validation report, in the open extract"
   layers_kicker: "Architecture"
   layers_h2: "One database, four evidence layers."
   layers_intro: "Every layer carries provenance and an explicit distinction between observed, derived, model-estimated and unknown information."
-  layer_label: "Layer"
   layer_trade_title: "Trade core"
   layer_trade_text: "Year × HS6 × destination; BACI {y0}–{y1}; market structure, Bangladesh experience, historical entry and persistence."
   layer_complexity_title: "Complexity"
@@ -217,11 +252,11 @@ rp:
   doc_sources: "Sources and licensing"
   doc_interpretation: "How to read the numbers"
   doc_reproducibility: "Reproducibility"
-  cite_h3: "Cite"
-  cite_note: "Roptani is the product name. BEOED remains the name of the research dataset for citation. Please also cite CEPII BACI."
+  cite_h3: "How to cite"
+  cite_note: "Roptani is the product name. Cite the dataset as BEOED, and please also cite CEPII BACI, the source of the trade data."
   ex_kicker: "Firm registry explorer"
   ex_h2: "Observed firm–product evidence."
-  ex_intro: "This seed is intentionally narrow. An EPB registration is evidence of a public product link—not proof of current capacity, scale, certification or destination served."
+  ex_intro: "This lists all {firms} firms collected so far. Filter by name, HS code, district or sector. An EPB registration is evidence of a public product link, not proof of current capacity, scale, certification or destination served."
   ex_search: "Search"
   ex_placeholder: "Company or HS code…"
   ex_district: "District"
@@ -242,6 +277,7 @@ rp:
   ex_source: "Source: Bangladesh Export Promotion Bureau public Exporter Database · retrieved 3 Sep 2026. Registrations are recorded at HS4; a few are published at HS8 and are shown truncated to HS4. Not covered by BEOED's CC BY 4.0 grant: reuse is subject to EPB's terms."
   ex_csv_firms: "CSV firms"
   ex_csv_links: "CSV links"
+  ex_epb: "EPB's full exporter database"
   js_unavailable_row: "The public explorer could not load. The CSV downloads below carry the same data."
   js_unavailable: "Explorer unavailable"
   js_count: "{firms} firms · {links} observed links"

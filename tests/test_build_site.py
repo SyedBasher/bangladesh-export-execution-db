@@ -76,10 +76,35 @@ def test_pages_offer_no_persistence_probability_and_carry_one_accuracy_claim():
 
 def test_sitemap_lists_both_languages_and_every_published_doc_page():
     xml = build_site.sitemap()
-    for page in ["", "bn/", "research.html", "bn/research.html"] + build_site.doc_pages():
+    for page in ["", "en/", "research.html", "bn/research.html", "about.html", "bn/about.html"] + build_site.doc_pages():
         assert f"<loc>{build_site.SITE_URL}{page}</loc>" in xml
     assert "WEBSITE_DEPLOY" not in xml
     assert f"Sitemap: {build_site.SITE_URL}sitemap.xml" in build_site.robots()
+
+
+def test_bangla_is_the_default_landing_page():
+    # owner, 18 Dec 2026
+    facts = json.loads((ROOT / "docs/_data/site_facts.json").read_text(encoding="utf-8"))
+    bn, en = (build_site.homepage(build_site.Text(lang), facts) for lang in ("bn", "en"))
+    url = build_site.SITE_URL
+    assert f'rel="canonical" href="{url}"' in bn and f'rel="canonical" href="{url}en/"' in en
+    for page in (bn, en):
+        assert f'hreflang="x-default" href="{url}"' in page
+    assert 'location.replace("../"' in build_site.bn_redirect()
+
+
+def test_bangla_homepage_has_no_western_digits_in_the_example_table():
+    facts = json.loads((ROOT / "docs/_data/site_facts.json").read_text(encoding="utf-8"))
+    page = build_site.homepage(build_site.Text("bn"), facts)
+    table = re.sub(r"<[^>]+>", " ", page[page.index('<table class="example-table">'):page.index("</table>")])
+    assert not re.search(r"[0-9]", table)
+
+
+def test_citation_names_the_version_and_links_to_its_release():
+    facts = json.loads((ROOT / "docs/_data/site_facts.json").read_text(encoding="utf-8"))
+    cite = build_site.citation_html(facts)
+    assert cite.startswith("Basher, S. A. (2026). <em>BEOED") and "(Version 0.3.0) [Data set]" in cite
+    assert 'releases/tag/v0.3.0"' in cite
 
 
 def test_homepage_structured_data_is_valid_json():
