@@ -1,5 +1,7 @@
 # Non-tariff measures (NTM) layer: feasibility audit
 
+> **Owner's decision (2026-12-24): First step approved; nothing to be built yet.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: **audit only, for the owner's decision. Nothing here is built, and no code or
 config was changed.** Drafted 2026-12-12. The layer would be built in the round *after* the
 tariff pilot is reconciled (`proposals/tariff_next_round.md`). It is not part of this round
@@ -504,3 +506,10 @@ For example:
 ```powershell
 .venv\Scripts\python.exe -I <path-to>\sectors.py C:\Research\BEOED\bangladesh-export-execution-db
 ```
+
+## Owner's decisions (2026-12-24)
+
+Approved: the owner writes to UNCTAD asking for written permission to use TRAINS-derived
+figures, as set out in section 0 (free tier under CC BY 4.0, and subscriber files).
+Nothing is built until UNCTAD answers. If permission is refused or no answer comes, the
+layer stays internal.

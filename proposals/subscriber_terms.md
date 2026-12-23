@@ -1,5 +1,7 @@
 # BEOED subscriber terms
 
+> **Owner's decision (2026-12-24): Still a draft; to be reviewed by a lawyer.** See "Owner's decisions (2026-12-24)" at the end.
+
 **Status: draft, not approved.** Drafted 2026-12-11 for the owner's review. Not linked from
 the site. Not legal advice; to be reviewed before use.
 
@@ -54,3 +56,8 @@ performance on held-out data and are not a guarantee.
 - Whether the EPB-derived firm data may ever form part of the Subscriber Materials (its
   reuse is subject to EPB's terms; `LICENSING_DECISIONS.md`).
 - Confidentiality of anything the subscriber supplies for a brief.
+
+## Owner's decisions (2026-12-24)
+
+Not approved. The points in section 6 (governing law, term and renewal, liability cap,
+EPB-derived data, confidentiality) go to a lawyer before the terms are used.

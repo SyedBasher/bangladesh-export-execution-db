@@ -1,5 +1,7 @@
 # Proposal: preference-erosion scenarios for the tariff layer
 
+> **Owner's decision (2026-12-24): Partly decided; work is for the next round.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: **proposal for the owner's decision. Nothing here is implemented, and no code or
 config has been changed.** Drafted 2026-12-12. The tariff layer stays `pilot_unreconciled`
 (`BUILD_STATUS.md`) until the reconciliation gate passes. Nothing below goes into
@@ -718,3 +720,19 @@ there carries its URL, date and quote):
   APTA texts (repository copies).
 - Other: WTO RTA database member pages; RCEP Secretariat list; WTO IDB pages; WITS help;
   UNSD HS2022 correspondence note; Keck & Lendle (2012), WTO ERSD-2012-12.
+
+## Owner's decisions (2026-12-24)
+
+1. **Graduation date in config: done.** `config/tariffs.yml` now carries 24 November
+   2029 (commit 53dc8aa).
+2. **Timing (decision 10):** next round, not this one.
+3. **MFN default (decision 5): yes.** Remove the MFN default in `graduation_impact` and
+   report `successor_unresolved` instead.
+4. **Competitor sets (decision 9):** add Pakistan to the Knitwear set. The other options
+   (Cambodia in Woven, Sri Lanka, a share rule) were not chosen.
+5. **Additional duties (decision 4):** US Section 301 is shown only as a sensitivity.
+   Note: the proposal had put the existing Section 301 duties in the main run and only the
+   proposed second round as a sensitivity. Confirm which is meant before building.
+6. **Low-margin thresholds (decision 8):** on hold until the cited primary papers are read.
+7. **Still open:** decisions 2 (coverage), 3 (register), 6 (value classes) and 7
+   (Bangladesh's own agreements).

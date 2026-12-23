@@ -1,5 +1,7 @@
 # Proposal: making the tariff reconciliation gate meaningful (next round)
 
+> **Owner's decision (2026-12-24): Approved for the next round.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: **proposal for the owner's decision. Nothing here is implemented.** Drafted
 2026-12-11. In this release the tariff layer stays `pilot_unreconciled` (see
 `BUILD_STATUS.md`, Phase 4).
@@ -160,3 +162,9 @@ the tariff source does not supply.
 - EUR-Lex, CELEX 32017R1925, 32018R1602, 32019R1776, 32020R1577, 32021R1832.
 - laws-lois.justice.gc.ca, Customs Tariff (Act C-54.011), ss.37-40.
 - cbsa-asfc.gc.ca, Customs Tariff 2026 list of countries; LDCT guide.
+
+## Owner's decisions (2026-12-24)
+
+The suggested order is approved: step 3 (HS correspondence) first, then step 1 for the
+EU, then 2a, then 2b. Work starts in the next round. Until then the tariff layer stays
+`pilot_unreconciled`.

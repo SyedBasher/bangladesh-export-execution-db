@@ -1,5 +1,7 @@
 # Roptani homepage: English text
 
+> **Owner's decision (2026-12-24): Superseded: in use on the live site.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: draft for the owner's review (site brief, Checkpoint 1). This is the full English
 text of the new homepage. Every figure is read from a build output by
 `scripts/build_site.py`; the source file is named beside each one. Nothing here is typed
@@ -138,3 +140,8 @@ Roptani is built on BEOED, the Bangladesh Export Opportunity & Execution Databas
 v0.3.0 · BACI 202601 · Independent analysis, not an official government database.
 
 Links: Research · Methodology · GitHub · Mangrove Intelligence
+
+## Owner's decisions (2026-12-24)
+
+The text was carried into `docs/_data/en.yml` and is live on
+https://roptani.mangroveintel.com/. Later wording changes are made there, not here.

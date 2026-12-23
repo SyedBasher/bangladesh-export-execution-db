@@ -1,5 +1,7 @@
 # Proposal: how `.github/workflows/full_build.yml` should publish results
 
+> **Owner's decision (2026-12-24): Implemented.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: **proposal for the owner's decision. Nothing here is implemented, and no GitHub
 setting has been changed.** Drafted 2026-12-11.
 
@@ -62,3 +64,12 @@ include them), `models/*.pkl` or any fitted model object, and the tariff layer w
   on the scheduled run, and the 180-minute timeout against a cold BACI download.
 - **The scheduled run** (`cron: '30 3 15 2 *'`, 15 February) would rebuild on the same
   BACI 202601 with nothing new. It could be dropped until a new BACI vintage exists.
+
+## Owner's decisions (2026-12-24)
+
+Points 1 to 3 are in place: `full_build.yml` stops unless `qa_pass` is true and no
+public file carries a private column, then stages an explicit allowlist with `SHA256SUMS`;
+`release.yml` runs by hand on a named build, re-checks `SHA256SUMS` and `qa_pass`, refuses
+private, model and tariff files, and creates a **draft** release; `build.yml` is gone.
+Point 4 (a protected GitHub environment) is a GitHub setting and was not checked. The
+licence open point was settled on 2026-12-11 (CC BY 4.0).

@@ -1,5 +1,7 @@
 # Proposal: BEOED free and subscriber tiers
 
+> **Owner's decision (2026-12-24): Partly decided.** See "Owner's decisions (2026-12-24)" at the end.
+
 Status: **proposal for the owner's decision.** Drafted 2026-12-11. Only the free/paid split
 of the GitHub Release is implemented (`scripts/stage_release.py`,
 `.github/workflows/release.yml`). Nothing here adds payment handling, and none is proposed.
@@ -81,3 +83,9 @@ Payment would stay outside BEOED and outside the gateway's scope here.
 3. **Persistence probabilities**: offer or not (see above).
 4. **Briefs** do not exist yet; the site, README and release notes describe them as
    "prepared on request".
+
+## Owner's decisions (2026-12-24)
+
+Persistence probabilities are **not** offered in either tier until the persistence
+calibration warning (intercept 0.63) is resolved. Still open: whether to keep describing
+briefs as "prepared on request" before any exist (point 4).

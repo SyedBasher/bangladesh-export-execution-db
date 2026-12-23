@@ -602,3 +602,12 @@ UN press release GA/12802 (read 2026-12-24). The superseded scenarios `scheduled
 `extension_recommended` are removed. Markets' own transition dates were set before the
 extension and still need re-reading (`proposals/preference_erosion_scenarios.md`). The
 tariff layer remains `pilot_unreconciled`. 50 tariff tests pass.
+
+**Owner's decisions on the proposals (2026-12-24; not pushed).** Recorded at the top and
+end of each file in `proposals/`. In short: preference erosion and the tariff next round
+are next-round work (drop the MFN default in `graduation_impact` for `successor_unresolved`;
+add Pakistan to Knitwear; Section 301 as a sensitivity, scope to confirm; low-margin
+thresholds on hold); NTM: the owner writes to UNCTAD for permission, nothing built until it
+answers; persistence probabilities not offered until their calibration warning is fixed;
+subscriber terms go to a lawyer; full-build publishing is implemented; the English homepage
+text is live. No code changed.
