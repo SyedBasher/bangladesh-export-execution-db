@@ -594,3 +594,11 @@ white. Consecutive blocks are separated by a thin line with a short gold mark (t
 works" and explorer bands keep their own top and bottom lines). Spacing loosened from the
 previous round: sections 48 → 60 px, hero 44/30 → 56/40 px, phones 36 → 44 px. Checked
 locally at desktop and phone width in both languages, including the phone menu.
+
+**Graduation date (2026-12-24, owner's instruction; not pushed).** `config/tariffs.yml`
+now carries one graduation scenario, `scheduled_2029` (24 November 2029), citing draft
+resolution A/81/L.8, operative paragraph 3, whose adoption on 29 October 2026 is recorded in
+UN press release GA/12802 (read 2026-12-24). The superseded scenarios `scheduled_2026` and
+`extension_recommended` are removed. Markets' own transition dates were set before the
+extension and still need re-reading (`proposals/preference_erosion_scenarios.md`). The
+tariff layer remains `pilot_unreconciled`. 50 tariff tests pass.

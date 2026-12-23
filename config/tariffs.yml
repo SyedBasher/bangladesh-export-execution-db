@@ -111,29 +111,25 @@ concordance:
   correspondence_path: data/external/tariffs/hs_correspondence.csv
   beoed_nomenclature: HS2012
 
-# Bangladesh's LDC graduation is scheduled but contested, so it is modelled as named
-# scenarios with citations rather than as a constant. As of 23 September 2026 the
-# scheduled date stands under General Assembly resolution 76/8, while the Committee for
-# Development Policy and ECOSOC have recommended an extension of the preparatory period on
-# which the General Assembly has not yet acted.
+# Bangladesh's LDC graduation is modelled as named scenarios with citations rather than as
+# a constant. On 29 October 2026 the General Assembly adopted draft resolution A/81/L.8,
+# extending Bangladesh's preparatory period by three years to 24 November 2029 (operative
+# paragraph 3). The earlier scenarios -- 24 November 2026 under resolution 76/8, and an
+# undated "extension recommended" -- are superseded and removed (owner's instruction,
+# 2026-12-24). The adopted resolution's own number is not yet verified; cite the draft.
 graduation_scenarios:
-  - name: scheduled_2026
-    graduation_date: "2026-11-24"
+  - name: scheduled_2029
+    graduation_date: "2029-11-24"
     preference_end_date: null
-    source_url: "https://www.un.org/ldcportal/content/bangladesh-graduation-status"
-    stated_on: "2026-09-23"
+    source_url: "https://docs.un.org/en/A/81/L.8"
+    stated_on: "2026-12-24"
     note: >-
-      The date set by General Assembly resolution 76/8. Treat as the legal position unless
-      and until the General Assembly acts on the recommended extension.
-  - name: extension_recommended
-    graduation_date: "UNRESOLVED"
-    preference_end_date: null
-    source_url: "https://www.un.org/ldcportal/content/bangladesh-graduation-status"
-    stated_on: "2026-09-23"
-    note: >-
-      CDP concluded an extension would be appropriate and ECOSOC recommended the General
-      Assembly act before 24 November 2026. No new date exists until it does, so this
-      scenario deliberately carries no date and the engine will not compute a loss under it.
+      Draft resolution A/81/L.8, "Extension of the preparatory period preceding the
+      graduation of Bangladesh and Nepal from the least developed country category",
+      operative paragraph 3 (text read 2026-12-12). Adoption on 29 October 2026 recorded in
+      UN press release GA/12802 (https://press.un.org/en/2026/ga12802.doc.htm, read
+      2026-12-24). Each market's own transition dates were set before the extension and
+      need re-reading against this date.
 
 indicators:
   attractiveness_percentile: 0.75
