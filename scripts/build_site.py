@@ -437,8 +437,7 @@ def home_jsonld(t: Text) -> str:
     """Search-engine description of the site and its publisher (homepage only)."""
     url = page_href(t.lang, SITE_URL)
     org = {"@type": "Organization", "@id": MANGROVE_URL + "#org", "name": "Mangrove Intelligence",
-           "url": MANGROVE_URL, "logo": MANGROVE_URL + "mangrove-icon-1024.png",
-           "sameAs": ["https://x.com/MangroveIntel"]}
+           "url": MANGROVE_URL, "logo": MANGROVE_URL + "mangrove-icon-1024.png"}
     graph = [
         {"@type": "WebSite", "@id": SITE_URL + "#website", "name": "Roptani",
          "alternateName": ["রপ্তানি", "BEOED"], "url": SITE_URL,
