@@ -1,5 +1,13 @@
 # Changelog
 
+## Website: English typeface (31 December 2026)
+
+Site only: no data, model or release file changed.
+
+- **English text:** Source Serif 4 for headings, text and key figures; Inter for menus, buttons, labels, tables and the footer, as on the Mangrove corporate site. They replace Fraunces and Sora.
+- **Text widths:** some limits are wider on English pages because the new typeface is narrower.
+- **Small labels:** at least 12px, on the Bangla pages too. The Bangla typeface is unchanged.
+
 ## Website review (18 December 2026, branch `site-review-2026-12-18`)
 
 Site only: no data, model or release file changed. Requests from the owner's `Mangrove3.docx`.
