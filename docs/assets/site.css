@@ -552,7 +552,7 @@ footer :focus-visible { outline-color: #fff; }
 html:lang(en) .hero h1 { max-width: 21ch; }
 html:lang(en) .lede { max-width: 70ch; }
 html:lang(en) .perf-copy p { max-width: 68ch; }
-html:lang(en) .research-summary { max-width: 86ch; }
+html:lang(en) .research-summary { max-width: 92ch; }
 html:lang(en) .example-hs { max-width: 96ch; font-size: 15px; }
 html:lang(en) .example-summary { max-width: 84ch; }
 html:lang(en) .example-note { font-size: 15px; }
