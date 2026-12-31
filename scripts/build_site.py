@@ -266,8 +266,9 @@ def ci(block: dict, key: str, nd: int) -> str:
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com" />\n'
          '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n'
-         '  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600'
-         '&amp;family=Noto+Serif+Bengali:wght@400;600;700&amp;family=Sora:wght@400;500;600&amp;display=swap" rel="stylesheet" />')
+         '  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600'
+         '&amp;family=Noto+Serif+Bengali:wght@400;600;700'
+         '&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&amp;display=swap" rel="stylesheet" />')
 
 
 def header(t: Text, root: str, other_lang_href: str) -> str:
@@ -849,11 +850,13 @@ def not_found_page() -> str:
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
          background:var(--bg); color:var(--ink);
-         font:17px/1.6 "Sora", system-ui, -apple-system, "Segoe UI", "Noto Serif Bengali", sans-serif; }
+         font:17px/1.6 "Source Serif 4", Georgia, "Noto Serif Bengali", serif; }
   main { max-width:560px; padding:40px 24px; }
   .badge { display:block; width:64px; height:64px; border-radius:14px; margin:0 0 22px; }
-  h1 { font-family:"Fraunces", Georgia, serif; font-weight:600; font-size:1.6rem; line-height:1.3; margin:0 0 .4rem; }
+  h1 { font-weight:400; font-size:1.6rem; line-height:1.3; margin:0 0 .4rem; }
+  .btn { font-family:"Inter", system-ui, sans-serif; }
   .bn, .bn h1, .bn .btn { font-family:"Noto Serif Bengali", serif; }
+  .bn h1 { font-weight:600; }
   p { color:var(--muted); margin:0 0 1rem; }
   .bn { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--line); }
   a.btn { display:inline-block; min-height:44px; padding:10px 18px; margin:6px 8px 0 0;
